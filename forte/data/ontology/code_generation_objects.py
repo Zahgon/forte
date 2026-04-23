@@ -57,7 +57,7 @@ class ImportManager:
         self.__fix_modules = False
 
     def fix_modules(self):
-        self.__fix_modules = True
+        pass
 
     def is_known_name(self, full_class_name):
         """
@@ -97,7 +97,7 @@ class ImportManager:
                 return True
 
     def all_stored(self):
-        return self.__imported_names.items()
+        pass
 
     def get_name_to_use(self, full_name):
         if full_name in SUPPORTED_PRIMITIVES:
@@ -210,11 +210,11 @@ class ImportManagerPool:
         self.__default_imports: List[str] = []
 
     def add_default_import(self, full_name: str):
-        self.__default_imports.append(full_name)
+        pass
 
     @property
     def root(self) -> ImportManager:
-        return self.__root_manager
+        pass
 
     def get(self, module_name: str) -> ImportManager:
         if module_name in self.__managers:
@@ -228,9 +228,7 @@ class ImportManagerPool:
             return nm
 
     def fix_all_modules(self):
-        self.__root_manager.fix_modules()
-        for im in self.__managers.values():
-            im.fix_modules()
+        pass
 
 
 def indent(level: int) -> str:
@@ -279,7 +277,7 @@ class Item:
 
     @property
     def field_name(self):
-        return self.name
+        pass
 
     def to_description(self, level: int) -> Optional[str]:
         if self.description is not None:
@@ -382,7 +380,7 @@ class NonCompositeProperty(Property):
         return repr(self.default_val)
 
     def to_field_value(self):
-        return self.name
+        pass
 
 
 class NdArrayProperty(Property):
@@ -427,7 +425,7 @@ class NdArrayProperty(Property):
         return item_type
 
     def to_field_value(self):
-        return self.name
+        pass
 
 
 class DictProperty(Property):
@@ -486,7 +484,7 @@ class DictProperty(Property):
         return f"{composite_type}[{key_type}, {value_type}]"
 
     def to_field_value(self):
-        return self.name
+        pass
 
 
 class ListProperty(Property):
@@ -534,7 +532,7 @@ class ListProperty(Property):
         return f"{composite_type}[{item_type}]"
 
     def to_field_value(self):
-        return self.name
+        pass
 
 
 class EntryDefinition(Item):
@@ -790,7 +788,7 @@ class ModuleWriterPool:
             return mw
 
     def writers(self):
-        return self.__module_writers.values()
+        pass
 
 
 class EntryTreeNode:
@@ -807,17 +805,15 @@ class EntryTreeNode:
 
     @property
     def children(self) -> "List[EntryTreeNode]":
-        return self.__children
+        pass
 
     @property
     def parent(self) -> "EntryTreeNode":
-        if self.__parent is None:
-            raise ValueError("No parent for this node, probably root")
-        return self.__parent
+        pass
 
     @parent.setter
     def parent(self, value):
-        self.__parent = value
+        pass
 
 
 class EntryTree:
@@ -914,27 +910,7 @@ class EntryTree:
             parent_entry_name: The type name of the parent of the node to be
                 built. Default value is None.
         """
-        if not tree_dict:
-            return None
-
-        if parent_entry_name is None:
-            self.root = EntryTreeNode(name=tree_dict["name"])
-            self.root.attributes = set(
-                cast(Tuple[str, str], tuple(attr))
-                for attr in tree_dict["attributes"]
-            )
-        else:
-            self.add_node(
-                curr_entry_name=tree_dict["name"],
-                parent_entry_name=parent_entry_name,
-                curr_entry_attr=set(
-                    cast(Tuple[str, str], tuple(attr))
-                    for attr in tree_dict["attributes"]
-                ),
-            )
-        for child in tree_dict["children"]:
-            self.fromdict(child, tree_dict["name"])
-        return self
+        pass
 
 
 def search(node: EntryTreeNode, search_node_name: str):
@@ -948,11 +924,4 @@ def search(node: EntryTreeNode, search_node_name: str):
 
 
 def traverse(node: EntryTreeNode, path: List[str]):
-    path.append(repr(node))
-    if len(node.children) == 0:
-        print(path)
-        path.pop()
-    else:
-        for child in node.children:
-            traverse(child, path)
-        path.pop()
+    pass

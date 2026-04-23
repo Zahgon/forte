@@ -27,7 +27,7 @@ class PackIdJsonPackWriter(PackWriter):
     """
 
     def sub_output_path(self, pack: DataPack) -> Optional[str]:
-        return str(pack.pack_id) + self._suffix
+        pass
 
 
 class PackIdPicklePackWriter(PackIdJsonPackWriter):
@@ -56,12 +56,7 @@ class PackNameJsonPackWriter(PackWriter):
     """
 
     def sub_output_path(self, pack: DataPack) -> Optional[str]:
-        if pack.pack_name is None:
-            raise ValueError(
-                "Cannot use DocIdJsonPackWriter when [pack_name] of the pack "
-                "is not set."
-            )
-        return pack.pack_name + self._suffix
+        pass
 
 
 class PackNamePicklePackWriter(PackNameJsonPackWriter):
@@ -90,36 +85,20 @@ class AutoNamePackWriter(PackWriter):
     """
 
     def sub_output_path(self, pack: DataPack) -> Optional[str]:
-        return (
-            str(pack.pack_name) + self._suffix
-            if pack.pack_name
-            else str(pack.pack_id)
-        )
+        pass
 
 
 class PackNameMultiPackWriter(MultiPackWriter):
     def pack_name(self, pack: DataPack) -> str:
-        name = pack.pack_name
-        if name is None:
-            raise ProcessExecutionException(
-                "Cannot used the DocIdMultiPackWriter because the [pack_name] "
-                "is not assigned for the pack."
-            )
-        return name
+        pass
 
     def multipack_name(self, pack: MultiPack) -> str:
-        name = pack.pack_name
-        if name is None:
-            raise ProcessExecutionException(
-                "Cannot used the DocIdMultiPackWriter because the doc id is "
-                "not assigned for the pack."
-            )
-        return name
+        pass
 
 
 class PackIdMultiPackWriter(MultiPackWriter):
     def pack_name(self, pack: DataPack) -> str:
-        return str(pack.pack_id)
+        pass
 
     def multipack_name(self, pack: MultiPack) -> str:
-        return str(pack.pack_id)
+        pass

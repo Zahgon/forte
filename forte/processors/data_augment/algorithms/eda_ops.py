@@ -227,42 +227,7 @@ class RandomSwapDataAugmentOp(BaseDataAugmentationOp):
     """
 
     def augment(self, data_pack: DataPack) -> bool:
-        augment_entry = get_class(self.configs["augment_entry"])
-        if not issubclass(augment_entry, Annotation):
-            raise ValueError(
-                f"This augmenter only accept data of "
-                f"'forte.data.ontology.top.Annotation' type, "
-                f"but {self.configs['augment_entry']} is not."
-            )
-
-        annotations: List[Annotation] = list(
-            data_pack.get(self.configs["augment_entry"])
-        )
-        if len(annotations) > 0:
-            replace_map: Dict = {}
-        for _ in range(ceil(self.configs["alpha"] * len(annotations))):
-            swap_idx = random.sample(range(len(annotations)), 2)
-            new_idx_0 = (
-                swap_idx[1]
-                if swap_idx[1] not in replace_map
-                else replace_map[swap_idx[1]]
-            )
-            new_idx_1 = (
-                swap_idx[0]
-                if swap_idx[0] not in replace_map
-                else replace_map[swap_idx[0]]
-            )
-            replace_map[swap_idx[0]] = new_idx_0
-            replace_map[swap_idx[1]] = new_idx_1
-
-        for idx, replace_target in replace_map.items():
-            try:
-                self.replace_annotations(
-                    annotations[idx], annotations[replace_target].text
-                )
-            except ValueError:
-                return False
-        return True
+        pass
 
     @classmethod
     def default_configs(cls):
@@ -307,48 +272,7 @@ class RandomInsertionDataAugmentOp(BaseDataAugmentationOp):
 
     def augment(self, data_pack: DataPack) -> bool:
 
-        replacement_op = create_class_with_kwargs(
-            self.configs["insertion_op_configs"]["type"],
-            class_args={
-                "configs": self.configs["insertion_op_configs"]["kwargs"]
-            },
-        )
-
-        annotations: List[Annotation] = []
-        pos = [0]
-        annos: Iterable[Annotation] = data_pack.get(
-            self.configs["augment_entry"]
-        )
-        for anno in annos:
-            if anno.text not in self.stopwords:
-                annotations.append(anno)
-                pos.append(anno.end)
-        if len(annotations) > 0:
-            for _ in range(ceil(self.configs["alpha"] * len(annotations))):
-                src_anno = random.choice(annotations)
-                try:
-                    _, replaced_text = replacement_op.single_annotation_augment(
-                        src_anno
-                    )
-                except ValueError:
-                    return False
-
-                insert_pos = random.choice(pos)
-                if insert_pos > 0:
-                    replaced_text = " " + replaced_text
-                else:
-                    replaced_text = replaced_text + " "
-
-                try:
-                    self.insert_annotated_span(
-                        replaced_text,
-                        data_pack,
-                        insert_pos,
-                        self.configs["augment_entry"],
-                    )
-                except ValueError:
-                    return False
-        return True
+        pass
 
     @classmethod
     def default_configs(cls):
@@ -437,14 +361,7 @@ class RandomDeletionDataAugmentOp(BaseDataAugmentationOp):
     """
 
     def augment(self, data_pack: DataPack) -> bool:
-        anno: Annotation
-        for anno in data_pack.get(self.configs["augment_entry"]):
-            if random.random() < self.configs["alpha"]:
-                try:
-                    self.delete_annotation(anno)
-                except ValueError:
-                    return False
-        return True
+        pass
 
     @classmethod
     def default_configs(cls):

@@ -63,72 +63,16 @@ class TrainPipeline:
             self.evaluator.initialize(self.resource, self.configs.evaluator)
 
     def run(self):
-        logging.info("Preparing the pipeline")
-        self.prepare()
-        logging.info("Initializing the trainer")
-
-        # initialize the pipeline after prepare step, since prepare will update
-        # the resources
-        self.trainer.initialize(self.resource, self.configs)
-        if self.predictor is not None:
-            logger.info("Initializing the predictor")
-            self.predictor.initialize(self.resource, self.configs)
-
-        logging.info("The pipeline is training")
-        self.train()
-        self.finish()
+        pass
 
     def prepare(self):
-        prepare_pl: Pipeline = Pipeline()
-        prepare_pl.set_reader(self.train_reader)
-        for p in self.preprocessors:
-            prepare_pl.add(p)
-        prepare_pl.run(self.configs.config_data.train_path)
+        pass
 
     def train(self):
-        epoch = 0
-        while True:
-            epoch += 1
-            for pack in self.train_reader.iter(
-                self.configs.config_data.train_path
-            ):
-                for instance in pack.get_data(**self.trainer.data_request()):
-                    self.trainer.consume(instance)
-
-            self.trainer.epoch_finish_action(epoch)
-
-            if self.trainer.validation_requested():
-                dev_res = self._validate(epoch)
-                self.trainer.validation_done()
-                self.trainer.post_validation_action(dev_res)
-            if self.trainer.stop_train():
-                return
-
-            logging.info("End of epoch %d", epoch)
+        pass
 
     def _validate(self, epoch: int):
-        validation_result = {"epoch": epoch}
-
-        if self.predictor is not None:
-            for pack in self.dev_reader.iter(self.configs.config_data.val_path):
-                predicted_pack = pack.view()
-                self.predictor.process(predicted_pack)
-                self.evaluator.consume_next(predicted_pack, pack)
-            validation_result["eval"] = self.evaluator.get_result()
-
-        if self.evaluator is not None:
-            for pack in self.dev_reader.iter(
-                self.configs.config_data.test_path
-            ):
-                predicted_pack = pack.view()
-                self.predictor.process(predicted_pack)
-                self.evaluator.consume_next(predicted_pack, pack)
-            validation_result["test"] = self.evaluator.get_result()
-
-        return validation_result
+        pass
 
     def finish(self):
-        self.train_reader.finish(self.resource)
-        self.dev_reader.finish(self.resource)
-        self.trainer.finish(self.resource)
-        self.predictor.finish(self.resource)
+        pass

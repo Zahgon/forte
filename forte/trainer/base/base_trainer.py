@@ -149,7 +149,7 @@ class BaseTrainer(PipelineComponent):
         Returns:
 
         """
-        self._validation_requested = True
+        pass
 
     def request_stop_train(self):
         """
@@ -158,7 +158,7 @@ class BaseTrainer(PipelineComponent):
         Returns:
 
         """
-        self._stop_train = True
+        pass
 
     def validation_done(self):
         """
@@ -167,7 +167,7 @@ class BaseTrainer(PipelineComponent):
         Returns:
 
         """
-        self._validation_requested = False
+        pass
 
     def validation_requested(self) -> bool:
         """
@@ -176,7 +176,7 @@ class BaseTrainer(PipelineComponent):
 
         Returns: True if the validation request is submitted and not completed.
         """
-        return self._validation_requested
+        pass
 
     def stop_train(self) -> bool:
         """
@@ -185,4 +185,4 @@ class BaseTrainer(PipelineComponent):
 
         Returns: True if the trainer decided to stop.
         """
-        return self._stop_train
+        pass

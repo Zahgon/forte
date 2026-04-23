@@ -70,12 +70,7 @@ def get_class_name(o, lower: bool = False) -> str:
     Returns:
          The class name.
     """
-    if not isinstance(o, type):
-        o = o.__class__
-    if lower:
-        return o.__name__.lower()
-    else:
-        return o.__name__
+    pass
 
 
 @lru_cache()
@@ -159,12 +154,7 @@ def get_qual_name(o: object, lower: bool = False) -> str:
     Returns:
          The qualified class name.
     """
-    if not isinstance(o, type):
-        o = o.__class__
-    if lower:
-        return o.__qualname__.lower()
-    else:
-        return o.__qualname__
+    pass
 
 
 def create_class_with_kwargs(class_name: str, class_args: Dict):
@@ -186,41 +176,16 @@ def create_class_with_kwargs(class_name: str, class_args: Dict):
 
 
 def check_type(obj, tp):
-    if is_union_type(tp):
-        return any(check_type(obj, a) for a in tp.__args__)
-    else:
-        origin = get_origin(tp)
-        if origin is None or origin == tp:
-            return isinstance(obj, tp)
-        else:
-            return check_type(obj, origin)
+    pass
 
 
 def validate_input(func, **kwargs):
-    hints = get_type_hints(func)
-
-    # iterate all type hints
-    for attr_name, attr_type in hints.items():
-        if attr_name == "return":
-            continue
-
-        if not isinstance(kwargs[attr_name], attr_type):
-            raise TypeError(
-                f"{attr_name} should be of type {attr_type}, "
-                f"got type {type(kwargs[attr_name])}"
-            )
+    pass
 
 
 def type_check(func):
     @wraps(func)
-    def wrapped_decorator(*args, **kwargs):
-        # translate *args into **kwargs
-        func_args = getfullargspec(func)[0]
-        kwargs.update(dict(zip(func_args, args)))
-        validate_input(func, **kwargs)
-        return func(**kwargs)
-
-    return wrapped_decorator
+    pass
 
 
 class DiffAligner:
@@ -235,8 +200,7 @@ class DiffAligner:
             self.adjustments = []
 
         def set_ref_points(self, p: int, adjustment: int):
-            self.ref_points.add(p)
-            self.adjustments.append(adjustment)
+            pass
 
         def trans_offset(self, origin: int) -> int:
             """
@@ -250,10 +214,7 @@ class DiffAligner:
                 The translated offset.
 
             """
-            idx = self.ref_points.bisect_left(origin)
-            if idx >= len(self.adjustments):
-                return origin + self.adjustments[-1]
-            return origin + self.adjustments[idx]
+            pass
 
         def clear(self):
             self.ref_points.clear()
@@ -286,29 +247,7 @@ class DiffAligner:
         Returns:
             The list of mapped offsets for each segment.
         """
-        aligned_spans: List[Optional[Tuple[int, int]]] = []
-        segment_spans: List[Tuple[int, int]] = []
-
-        # Construct the text using the segments, and store position and
-        # length of each element.
-        segment_text: str = ""
-        offset = 0
-        for s in segments:
-            segment_text += s
-            segment_text += " "
-            segment_spans.append((offset, offset + len(s)))
-            offset += len(s) + 1
-
-        self.build_alignment(text.strip(), segment_text)
-
-        for ss in segment_spans:
-            b, e = self.trans_span(ss)
-            if b >= e or b >= len(text) or e > len(text):
-                aligned_spans.append(None)
-            else:
-                aligned_spans.append((b, e))
-
-        return aligned_spans
+        pass
 
     def trans_span(self, span: Tuple[int, int]) -> Tuple[int, int]:
         """
@@ -321,26 +260,17 @@ class DiffAligner:
         Returns:
             The translated span.
         """
-        return (
-            self.__begin_mapper.trans_offset(span[0]),
-            self.__end_mapper.trans_offset(span[1]),
-        )
+        pass
 
     def clear_alignment(self):
-        self.__begin_mapper.clear()
-        self.__end_mapper.clear()
+        pass
 
     def build_alignment(self, text: str, text_to_align: str):
         # Compute character level mappings.
-        self.__matcher.set_seqs(text, text_to_align)
-        self.clear_alignment()
-
-        for _, i1, i2, j1, j2 in self._get_opcodes():
-            self.__begin_mapper.set_ref_points(j1, i1 - j1)
-            self.__end_mapper.set_ref_points(j2, i2 - j2)
+        pass
 
     def _get_opcodes(self):
-        yield from self.__matcher.get_opcodes()
+        pass
 
 
 def create_import_error_msg(

@@ -183,7 +183,7 @@ class BaseReader(PipelineComponent[PackType], ABC):
         Returns (List[Tuple[Tuple[int, int], str]]):
             the replacement operations.
         """
-        return []
+        pass
 
     def _get_cache_location(self, collection: Any) -> str:
         r"""Gets the path to the cache file for a collection.

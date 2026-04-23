@@ -16,9 +16,7 @@ log.setLevel(level=log_level)
 
 
 def normalize_path(path):
-    if path is None:
-        return None
-    return os.path.abspath(os.path.expanduser(path))
+    pass
 
 
 def create(args_):
@@ -27,38 +25,7 @@ def create(args_):
     Args:
         args_: parsed args for the `create` mode
     """
-    spec_path = normalize_path(args_.spec)
-    dest_path = normalize_path(args_.dest_path)
-    spec_paths = (
-        [normalize_path(config) for config in args_.spec_paths]
-        if args_.spec_paths is not None
-        else None
-    )
-    merged_path = normalize_path(args_.merged_path)
-    leient_prefix = args_.lenient_prefix
-
-    generator = OntologyCodeGenerator(spec_paths, args_.gen_all)
-    if args_.no_dry_run is None:
-        log.info(
-            "Ontology will be generated in a temporary directory as "
-            "--no_dry_run is not specified by the user."
-        )
-        args_.no_dry_run = False
-
-    if leient_prefix:
-        log.info("Will not enforce prefix check.")
-
-    is_dry_run = not args_.no_dry_run
-
-    generated_folder = generator.generate(
-        spec_path=spec_path,
-        destination_dir=dest_path,
-        is_dry_run=is_dry_run,
-        merged_path=merged_path,
-        lenient_prefix=leient_prefix,
-        namespace_depth=args_.namespace_depth,
-    )
-    log.info("Ontology generated in the directory %s.", generated_folder)
+    pass
 
 
 def clean(args_):
@@ -68,15 +35,7 @@ def clean(args_):
     Args:
         args_: parsed args for the `clean` mode
     """
-    dir_ = normalize_path(args_.dir)
-    generator = OntologyCodeGenerator()
-    is_empty, del_dir = generator.cleanup_generated_ontology(dir_, args_.force)
-    if not is_empty:
-        log.info("Directory %s not empty, cannot delete completely.", dir_)
-    else:
-        log.info("Directory %s deleted.", dir_)
-    if not args_.force:
-        log.info("Deleted files moved to %s.", del_dir)
+    pass
 
 
 class OntologyGenerationParser(argparse.ArgumentParser):

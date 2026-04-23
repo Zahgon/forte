@@ -152,18 +152,7 @@ class StaveProcessor(PackProcessor):
 
     def _process(self, input_pack: DataPack):
 
-        if not self._viewer.server_started:
-            self._viewer.run()
-
-        if self._viewer.server_started:
-            textpack_id = self._project_writer.write_textpack(
-                input_pack.pack_name
-                if self.configs.use_pack_name
-                else input_pack.pack_id,
-                input_pack.to_string(),
-            )
-            if textpack_id == 0:
-                self._viewer.open()
+        pass
 
     def _default_project_configs(self):
         # pylint: disable=line-too-long

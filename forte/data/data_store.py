@@ -703,7 +703,7 @@ class DataStore(BaseStore):
         Returns:
             parent_class (str): The parent entry name of an entry.
         """
-        return self._get_type_info(type_name)[constants.PARENT_CLASS_KEY]
+        pass
 
     def _default_attributes_for_type(self, type_name: str) -> List:
         """Get a list of attributes of an entry type with their default values.
@@ -957,16 +957,7 @@ class DataStore(BaseStore):
             The type information of the required attribute. This information is
             stored in the ``_type_attributes`` dictionary of the Data Store.
         """
-        try:
-            return DataStore._type_attributes[type_name][
-                constants.ATTR_INFO_KEY
-            ][attr_name][constants.ATTR_TYPE_KEY]
-        except KeyError as e:
-            raise KeyError(
-                f"Attribute {attr_name} does not have type "
-                f"information provided or attribute {attr_name}"
-                f"is not a valid attribute of entry {type_name}"
-            ) from e
+        pass
 
     def all_entries(self, entry_type_name: str) -> Iterator[List]:
         """
@@ -979,16 +970,7 @@ class DataStore(BaseStore):
         Yields:
             Iterator of raw entry data in list format.
         """
-        all_subclass = self._get_all_subclass(entry_type_name, True)
-        if self._is_annotation(type_name=entry_type_name):
-            # When the input type is an annotation-like entry, we use
-            # `co_iterator_annotation_like` to maintain the correct order.
-            yield from self.co_iterator_annotation_like(
-                type_names=list(all_subclass)
-            )
-        else:
-            for entry_type_key in all_subclass:
-                yield from self.iter(entry_type_key)
+        pass
 
     def num_entries(self, entry_type_name: str) -> int:
         """
@@ -1430,16 +1412,7 @@ class DataStore(BaseStore):
         Raises:
             KeyError: when ``tid`` or ``attr_name`` is not found.
         """
-        entry, entry_type = self.get_entry(tid)
-
-        try:
-            attr_id = self._get_type_attribute_dict(entry_type)[attr_name][
-                constants.ATTR_INDEX_KEY
-            ]
-        except KeyError as e:
-            raise KeyError(f"{entry_type} has no {attr_name} attribute.") from e
-
-        entry[attr_id] = attr_value
+        pass
 
     def _set_attr(self, tid: int, attr_id: int, attr_value: Any):
         r"""This function locates the entry data with ``tid`` and sets its
@@ -1451,8 +1424,7 @@ class DataStore(BaseStore):
             attr_id: The id of the attribute.
             attr_value: The value of the attribute.
         """
-        entry, _ = self.get_entry(tid)
-        entry[attr_id] = attr_value
+        pass
 
     def get_attribute(self, tid: int, attr_name: str) -> Any:
         r"""This function finds the value of ``attr_name`` in entry with
@@ -1470,16 +1442,7 @@ class DataStore(BaseStore):
         Raises:
             KeyError: when ``tid`` or ``attr_name`` is not found.
         """
-        entry, entry_type = self.get_entry(tid)
-
-        try:
-            attr_id = self._get_type_attribute_dict(entry_type)[attr_name][
-                constants.ATTR_INDEX_KEY
-            ]
-        except KeyError as e:
-            raise KeyError(f"{entry_type} has no {attr_name} attribute.") from e
-
-        return entry[attr_id]
+        pass
 
     def _get_attr(self, tid: int, attr_id: int) -> Any:
         r"""This function locates the entry data with ``tid`` and gets the value
@@ -1492,8 +1455,7 @@ class DataStore(BaseStore):
         Returns:
             The value of ``attr_id``  for the entry with ``tid``.
         """
-        entry, _ = self.get_entry(tid)
-        return entry[attr_id]
+        pass
 
     def delete_entry(self, tid: int):
         r"""This function locates the entry data with ``tid`` and removes it
@@ -1630,29 +1592,7 @@ class DataStore(BaseStore):
         Raises:
             ValueError: An error occurred when no corresponding entry is found.
         """
-        entry, entry_type = self.get_entry(tid=tid)
-        # If the entry is an annotation, bisect the annotation sortedlist
-        # to find the entry. May use LRU cache to optimize speed.
-        # Otherwise, use ``index_id`` to find the index of the entry.
-        index_id = -1
-        if self._is_annotation_tid(tid):
-            entry_list = self.__elements[entry_type]
-            try:
-                index_id = entry_list.index(entry)
-            except ValueError as e:
-                raise ValueError(
-                    f"Entry {entry} not found in entry list."
-                ) from e
-            if (not 0 <= index_id < len(entry_list)) or (
-                entry_list[index_id][constants.TID_INDEX]
-                != entry[constants.TID_INDEX]
-            ):
-                raise ValueError(f"Entry {entry} not found in entry list.")
-        else:
-            index_id = self.__tid_idx_dict[tid][
-                constants.ENTRY_DICT_ENTRY_INDEX
-            ]
-        return index_id
+        pass
 
     def get_length(self, type_name: str) -> int:
         r"""This function find the length of the `type_name` entry list.
@@ -1665,11 +1605,7 @@ class DataStore(BaseStore):
         Returns:
             The count of not None entries.
         """
-        if self._is_annotation(type_name):
-            return len(self.__elements[type_name])
-        else:
-            delete_count = self.__deletion_count.get(type_name, 0)
-            return len(self.__elements[type_name]) - delete_count
+        pass
 
     def _get_bisect_range(
         self,
@@ -2088,21 +2024,7 @@ class DataStore(BaseStore):
         Raises:
             IndexError: An error occurred accessing index out out of entry list.
         """
-        _, entry_type = self.get_entry(tid=tid)
-        index_id: int = self.get_entry_index(tid=tid)
-        entry_list = self.__elements[entry_type]
-        if not 0 <= index_id < len(entry_list):
-            raise IndexError(
-                f"Index id ({index_id})) is out of bounds of the entry list."
-            )
-
-        while index_id < len(entry_list) - 1:
-            # skip none in group/link lists
-            if entry_list[index_id + 1] is None:
-                index_id += 1
-            else:
-                return entry_list[index_id + 1]
-        return None
+        pass
 
     def prev_entry(self, tid: int) -> Optional[List]:
         r"""Get the previous entry of the same type as the ``tid`` entry.
@@ -2122,21 +2044,7 @@ class DataStore(BaseStore):
         Raises:
             IndexError: An error occurred accessing index out out of entry list.
         """
-        _, entry_type = self.get_entry(tid=tid)
-        index_id: int = self.get_entry_index(tid=tid)
-        entry_list = self.__elements[entry_type]
-        if not 0 <= index_id < len(entry_list):
-            raise IndexError(
-                f"Index id ({index_id})) is out of bounds of the entry list."
-            )
-
-        while index_id > 0:
-            # skip none in group/link lists
-            if entry_list[index_id - 1] is None:
-                index_id -= 1
-            else:
-                return entry_list[index_id - 1]
-        return None
+        pass
 
     def _parse_onto_file(self):
         r"""This function will populate the types and attributes used in `DataStore`
@@ -2150,73 +2058,13 @@ class DataStore(BaseStore):
         `generate_ontology create` command. This function will take this one file and
         only import the types specified inside it.
         """
-        if self._onto_file_path is None:
-            return
-
-        entry_tree = EntryTree()
-        with open(self._onto_file_path, "r", encoding="utf8") as f:
-            onto_dict = json.load(f)
-        DataStore.onto_gen.parse_schema_for_no_import_onto_specs_file(
-            self._onto_file_path, onto_dict, merged_entry_tree=entry_tree
-        )
-
-        children = entry_tree.root.children
-        while len(children) > 0:
-            # entry_node represents a node in the ontology tree
-            # generated by parsing an existing ontology file.
-            # The entry_node the information of the entry
-            # represented by this node. It also stores the name
-            # and the type information of the attributes of the
-            # entry represented by this node.
-            entry_node = children.pop(0)
-            children.extend(entry_node.children)
-
-            entry_name = entry_node.name
-            if entry_name in DataStore._type_attributes:
-                continue
-
-            attr_dict = {}
-            # add all attributes of immediate parent
-            attr_dict = DataStore._type_attributes[entry_node.parent.name][
-                constants.ATTR_INFO_KEY
-            ].copy()
-            idx = constants.ATTR_BEGIN_INDEX + len(attr_dict)
-
-            type_dict = self.fetch_entry_type_data(
-                entry_name, entry_node.attributes
-            )
-
-            # sort the attribute dictionary
-            for d in sorted(entry_node.attributes):
-                name = d[0]
-                attr_dict[name] = {
-                    constants.ATTR_INDEX_KEY: idx,
-                    constants.ATTR_TYPE_KEY: type_dict[name],
-                }
-                idx += 1
-
-            entry_dict: Dict[str, Any] = {}
-            entry_dict[constants.PARENT_CLASS_KEY] = set()
-            entry_dict[constants.PARENT_CLASS_KEY].add(entry_node.parent.name)
-            entry_dict[constants.ATTR_INFO_KEY] = attr_dict
-            DataStore._type_attributes[entry_name] = entry_dict
+        pass
 
     def _init_top_to_core_entries(self):
         r"""This function will populate the basic user extendable entry types in Top
         and Core module during DataStore initialization.
         """
-        if DataStore.do_init is True:
-            return
-
-        for (
-            top_entry,
-            parents,
-        ) in DataStore.onto_gen.top_to_core_entries.items():
-            entry_dict = {}
-            entry_dict[constants.PARENT_CLASS_KEY] = set(parents)
-            DataStore._type_attributes[top_entry] = entry_dict
-
-        DataStore.do_init = True
+        pass
 
     @staticmethod
     def _get_entry_attributes_by_class(input_entry_class_name: str) -> Dict:

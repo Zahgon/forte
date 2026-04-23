@@ -52,23 +52,7 @@ def load_redirects(redirect_path: str) -> Dict[str, str]:
         The dictionary containing the redirect information, pointing from
         key to value.
     """
-
-    redirect_to = {}
-    redirect_rel = "http://dbpedia.org/ontology/wikiPageRedirects"
-
-    count = 0
-    for statements in NIFParser(redirect_path):
-        for statement in statements:
-            s, v, o, _ = statement
-            if str(v) == redirect_rel:
-                from_page = get_resource_name(s)
-                redirect_page = get_resource_name(o)
-                if from_page is not None and redirect_page is not None:
-                    redirect_to[from_page] = redirect_page
-                    count += 1
-                if count % 50000 == 0:
-                    logging.info("Loaded %d redirects.", count)
-    return redirect_to
+    pass
 
 
 def get_resource_attribute(url: str, param_name: str) -> Optional[str]:
@@ -232,7 +216,7 @@ def print_notice(msg: str):
         msg: The message to print.
 
     """
-    print(f"\n -- {msg}")
+    pass
 
 
 class NIFParser:
@@ -297,7 +281,7 @@ class NIFParser:
                 return list(statements)
 
     def close(self):
-        self.__nif.close()
+        pass
 
 
 class ContextGroupedNIFReader:

@@ -75,23 +75,7 @@ class EmbeddingSimilarityReplacementOp(SingleAnnotationAugmentOp):
             indicating whether the replacement happens, and the second
             element is the replaced word.
         """
-        word = input_anno.text
-        if word not in self.vocab.token_to_id_map_py:
-            return False, word
-
-        source_id = self.vocab.token_to_id_map_py[word]
-        source_vector = self.normalized_vectors[source_id]
-        scores = np.dot(self.normalized_vectors, source_vector)
-        target_ids = np.argpartition(-scores, self.configs["top_k"] + 1)[
-            : self.configs["top_k"] + 1
-        ]
-        target_words = [
-            self.vocab.id_to_token_map_py[idx]
-            for idx in target_ids
-            if idx != source_id
-            and self.vocab.id_to_token_map_py[idx].lower() != word.lower()
-        ]
-        return True, random.choice(target_words)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

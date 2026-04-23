@@ -59,7 +59,7 @@ class DummySelector(Selector[InputPackType, InputPackType]):
     """
 
     def select(self, pack: InputPackType) -> Iterator[InputPackType]:
-        yield pack
+        pass
 
 
 class SinglePackSelector(Selector[MultiPack, DataPack]):
@@ -68,15 +68,7 @@ class SinglePackSelector(Selector[MultiPack, DataPack]):
     """
 
     def select(self, m_pack: MultiPack) -> Iterator[DataPack]:
-        reverse = self.configs.reverse_selection
-
-        for name, pack in m_pack.iter_packs():
-            if reverse:
-                if not self.will_select(name, pack, m_pack):
-                    yield pack
-            else:
-                if self.will_select(name, pack, m_pack):
-                    yield pack
+        pass
 
     def will_select(
         self, pack_name: str, pack: DataPack, multi_pack: MultiPack
@@ -143,7 +135,7 @@ class NameMatchSelector(SinglePackSelector):
     def will_select(
         self, pack_name: str, pack: DataPack, multi_pack: MultiPack
     ):
-        return pack_name == self.select_name
+        pass
 
     def initialize(
         self, configs: Optional[Union[Config, Dict[str, Any]]] = None
@@ -211,7 +203,7 @@ class RegexNameMatchSelector(SinglePackSelector):
     def will_select(
         self, pack_name: str, pack: DataPack, multi_pack: MultiPack
     ) -> bool:
-        return re.match(self.select_name, pack_name) is not None  # type:ignore
+        pass
 
     def initialize(
         self, configs: Optional[Union[Config, Dict[str, Any]]] = None
@@ -243,7 +235,7 @@ class FirstPackSelector(SinglePackSelector):
     def will_select(
         self, pack_name: str, pack: DataPack, multi_pack: MultiPack
     ) -> bool:
-        return multi_pack.pack_names[0] == pack_name
+        pass
 
 
 class AllPackSelector(SinglePackSelector):
@@ -252,4 +244,4 @@ class AllPackSelector(SinglePackSelector):
     def will_select(
         self, pack_name: str, pack: DataPack, multi_pack: MultiPack
     ) -> bool:
-        return True
+        pass

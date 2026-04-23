@@ -67,18 +67,7 @@ class SingleAnnotationAugmentOp(BaseDataAugmentationOp):
             A boolean value indicating if the augmentation
             was successful (True) or unsuccessful (False).
         """
-        augment_entry = get_class(self.configs["augment_entry"])
-        anno: Annotation
-        replaced_text: str
-        is_replace: bool
-        for anno in data_pack.get(augment_entry):
-            is_replace, replaced_text = self.single_annotation_augment(anno)
-            if is_replace:
-                try:
-                    _ = self.replace_annotations(anno, replaced_text)
-                except ValueError:
-                    return False
-        return True
+        pass
 
     @abstractmethod
     def single_annotation_augment(

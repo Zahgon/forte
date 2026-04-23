@@ -53,22 +53,13 @@ class DeleteOverlapEntry(PackProcessor):
             )
 
     def _process(self, input_pack: DataPack):
-        entry_spans: List[Span] = []
-        entries: List[Annotation] = list(input_pack.get(self.entry_type))
-        for entry in entries:
-            current_span = entry.span
-            if entry_spans and self._is_overlap(entry_spans[-1], current_span):
-                input_pack.delete_entry(entry)
-            else:
-                entry_spans.append(current_span)
+        pass
 
     def _is_overlap(self, interval1: Span, interval2: Span) -> bool:
         """
         Determine whether two intervals overlap with each other.
         """
-        if interval2.begin < interval1.begin:
-            interval1, interval2 = interval2, interval1
-        return interval2.begin <= interval1.end
+        pass
 
     @classmethod
     def default_configs(cls):

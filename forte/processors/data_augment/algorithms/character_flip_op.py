@@ -74,10 +74,7 @@ class CharacterFlipOp(SingleAnnotationAugmentOp):
         Returns:
             the modified character.
         """
-        if char in self.data:
-            return random.choice(self.data[char])
-        else:
-            return char
+        pass
 
     def single_annotation_augment(
         self, input_anno: Annotation
@@ -94,13 +91,7 @@ class CharacterFlipOp(SingleAnnotationAugmentOp):
             whether the replacement happens, and the second element is the
             final augmented string.
         """
-        augmented_string = ""
-        for char in input_anno.text:
-            if char == " " or random.random() > self.configs["prob"]:
-                augmented_string += char
-            else:
-                augmented_string += self._flip(char)
-        return True, augmented_string
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

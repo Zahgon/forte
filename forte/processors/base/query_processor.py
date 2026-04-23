@@ -69,13 +69,4 @@ class QueryProcessor(MultiPackProcessor, ABC):
         raise NotImplementedError
 
     def _process(self, input_pack: MultiPack):
-        query_pack, query_value = self._process_query(input_pack)
-
-        # Make sure we only have one query on this pack.
-        query: Query
-        try:
-            query = query_pack.get_single(Query)  # type: ignore
-        except EntryNotFoundError:
-            query = Query(pack=query_pack)
-
-        query.value = query_value
+        pass

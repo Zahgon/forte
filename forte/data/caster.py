@@ -79,11 +79,11 @@ class MultiPackBoxer(Caster[DataPack, MultiPack]):
 
     @staticmethod
     def input_pack_type():
-        return DataPack
+        pass
 
     @staticmethod
     def output_pack_type():
-        return MultiPack
+        pass
 
 
 class MultiPackUnboxer(Caster[MultiPack, DataPack]):
@@ -117,8 +117,8 @@ class MultiPackUnboxer(Caster[MultiPack, DataPack]):
 
     @staticmethod
     def input_pack_type():
-        return MultiPack
+        pass
 
     @staticmethod
     def output_pack_type():
-        return DataPack
+        pass

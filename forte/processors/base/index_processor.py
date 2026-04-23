@@ -63,14 +63,7 @@ class IndexProcessor(PackProcessor, ABC):
 
     def _process(self, input_pack: DataPack):
         # self.documents.append((str(input_pack.pack_id), input_pack.text))
-        index_pairs: Dict[str, str] = dict(
-            zip(self._field_names(), self._content_for_index(input_pack))
-        )
-        self.documents.append(index_pairs)
-
-        if len(self.documents) == self.configs.batch_size:
-            self._bulk_process()
-            self.documents = []
+        pass
 
     def flush(self):
         if len(self.documents) > 0:
@@ -108,15 +101,7 @@ class IndexProcessorWithDatapack(PackProcessor, ABC):
         raise NotImplementedError
 
     def _process(self, input_pack: DataPack):
-        serialized_datapack: str = input_pack.to_string()
-
-        self.documents.append(
-            (str(input_pack.pack_id), input_pack.text, serialized_datapack)
-        )
-
-        if len(self.documents) == self.config.batch_size:
-            self._bulk_process()
-            self.documents = []
+        pass
 
     def flush(self):
         if len(self.documents) > 0:

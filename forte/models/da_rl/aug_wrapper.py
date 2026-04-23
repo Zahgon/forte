@@ -137,8 +137,7 @@ class MetaAugmentationWrapper:
         self._num_aug = num_aug
 
     def reset_model(self):
-        self._aug_model.train()
-        self._aug_model.zero_grad()
+        pass
 
     def _augment_instance(
         self, features: Tuple[torch.Tensor, ...], num_aug: int
@@ -165,50 +164,7 @@ class MetaAugmentationWrapper:
             aug_probs: A tensor of shape `[num_aug, seq_len, token_size]`.
                 It is the augmented bert token soft embedding.
         """
-
-        feature: Generator[torch.Tensor, torch.Tensor, torch.Tensor] = (
-            t.view(1, -1).to(self._device) for t in features
-        )
-        init_ids, input_mask, segment_ids, _ = feature
-
-        length = int(torch.sum(input_mask).item())
-
-        if length >= 4:
-            mask_idx = sorted(
-                random.sample(list(range(1, length - 1)), max(length // 7, 2))
-            )
-        else:
-            mask_idx = [1]
-
-        init_ids[0][mask_idx] = self._input_mask_ids
-
-        logits = self._aug_model(
-            init_ids, token_type_ids=segment_ids, attention_mask=input_mask
-        )[0]
-
-        # Get samples
-        aug_probs_all = []
-        for _ in range(num_aug):
-            # Need a gumbel trick here in order to keep phi as variables.
-            # Enable efficient gradient propagation through theta' to phi.
-            probs = F.gumbel_softmax(logits.squeeze(0), hard=False)
-            aug_probs = torch.zeros_like(probs).scatter_(
-                1, init_ids[0].unsqueeze(1), 1.0
-            )
-
-            for t in mask_idx:
-                aug_probs = tx.utils.pad_and_concat(
-                    [aug_probs[:t], probs[t : t + 1], aug_probs[t + 1 :]],
-                    axis=0,
-                )
-
-            aug_probs_all.append(aug_probs)
-
-        aug_probs = tx.utils.pad_and_concat(
-            [ap.unsqueeze(0) for ap in aug_probs_all], axis=0
-        )
-
-        return aug_probs
+        pass
 
     def augment_instance(
         self, features: Tuple[torch.Tensor, ...]
@@ -251,23 +207,7 @@ class MetaAugmentationWrapper:
             concatenates `num_aug` the input `label_ids` so that it corresponds
             to the label of each token in `input_probs_aug`.
         """
-
-        aug_probs = self._augment_instance(features, self._num_aug)
-
-        _, input_mask, segment_ids, label_ids = (
-            t.to(self._device).unsqueeze(0) for t in features
-        )
-        input_mask_aug = tx.utils.pad_and_concat(
-            [input_mask] * self._num_aug, axis=0
-        )
-        segment_ids_aug = tx.utils.pad_and_concat(
-            [segment_ids] * self._num_aug, axis=0
-        )
-        label_ids_aug = tx.utils.pad_and_concat(
-            [label_ids] * self._num_aug, axis=0
-        )
-
-        return aug_probs, input_mask_aug, segment_ids_aug, label_ids_aug
+        pass
 
     def augment_batch(
         self, batch_features: Tuple[torch.Tensor, ...]
@@ -308,54 +248,7 @@ class MetaAugmentationWrapper:
             to the labels of the original bert instance, the second one
             corresponds to the labels of the augmented bert instance.
         """
-        input_ids, input_mask, segment_ids, labels = batch_features
-        self._aug_model.eval()
-
-        aug_instances = []
-        features = []
-        num_instance = len(input_ids)
-        for i in range(num_instance):
-            feature = (input_ids[i], input_mask[i], segment_ids[i], labels[i])
-            features.append(feature)
-            with torch.no_grad():
-                aug_probs = self._augment_instance(feature, num_aug=1)
-                aug_instances.append(aug_probs)
-
-        input_ids_or_probs, input_masks, segment_ids, label_ids = [
-            tx.utils.pad_and_concat(
-                [t[i].unsqueeze(0) for t in features], axis=0
-            ).to(self._device)
-            for i in range(4)
-        ]
-
-        num_aug = len(aug_instances[0])
-
-        input_ids_or_probs_aug = []
-        for i in range(num_aug):
-            for aug_probs in aug_instances:
-                input_ids_or_probs_aug.append(aug_probs[i : i + 1])
-        input_ids_or_probs_aug = tx.utils.pad_and_concat(
-            input_ids_or_probs_aug, axis=0
-        ).to(self._device)
-
-        inputs_onehot = torch.zeros_like(
-            input_ids_or_probs_aug[: len(input_ids_or_probs)]
-        ).scatter_(2, input_ids_or_probs.unsqueeze(2), 1.0)
-        input_probs_aug = tx.utils.pad_and_concat(
-            [inputs_onehot, input_ids_or_probs_aug], axis=0
-        ).to(self._device)
-
-        input_mask_aug = tx.utils.pad_and_concat(
-            [input_masks] * (num_aug + 1), axis=0
-        ).to(self._device)
-        segment_ids_aug = tx.utils.pad_and_concat(
-            [segment_ids] * (num_aug + 1), axis=0
-        ).to(self._device)
-        label_ids_aug = tx.utils.pad_and_concat(
-            [label_ids] * (num_aug + 1), axis=0
-        ).to(self._device)
-
-        return input_probs_aug, input_mask_aug, segment_ids_aug, label_ids_aug
+        pass
 
     def eval_batch(
         self, batch_features: Tuple[torch.Tensor, ...]
@@ -376,16 +269,7 @@ class MetaAugmentationWrapper:
             The masked language modeling loss of one evaluation batch.
             It is a `torch.FloatTensor` of shape `[1,]`.
         """
-        self._aug_model.eval()
-        batch = tuple(t.to(self._device) for t in batch_features)
-        input_ids, input_mask, segment_ids, labels = batch
-        loss = self._aug_model(
-            input_ids,
-            token_type_ids=segment_ids,
-            attention_mask=input_mask,
-            labels=labels,
-        )[0]
-        return loss
+        pass
 
     def update_meta_model(
         self,
@@ -415,42 +299,20 @@ class MetaAugmentationWrapper:
         Returns:
             The same input `meta_model` with the updated parameters.
         """
-
-        # grads_theta(phi) = \nabla_{theta} L_{train}(theta, phi)
-        grads_theta = self._calculate_grads(loss, model, optimizer)
-
-        # theta'(phi) = theta - grads_theta(phi)
-        meta_model.update_params(grads_theta)
-
-        return meta_model
+        pass
 
     @staticmethod
     def _calculate_grads(
         loss: torch.Tensor, model: nn.Module, optimizer: Optimizer
     ) -> Dict[str, torch.Tensor]:
-        grads = torch.autograd.grad(
-            loss,
-            [param for name, param in model.named_parameters()],
-            create_graph=True,
-        )
-        grads = {
-            param: grads[i]
-            for i, (name, param) in enumerate(model.named_parameters())
-        }
-
-        if isinstance(optimizer, tx.core.BertAdam):
-            deltas = _texar_bert_adam_delta(grads, model, optimizer)
-        else:
-            deltas = _torch_adam_delta(grads, model, optimizer)
-
-        return deltas
+        pass
 
     def update_phi(self):
         # L_{val}(theta'(phi))
         # apply gradients to phi
 
         # phi = phi - \nabla_{phi} L_{val}(theta'(phi))
-        self._aug_optimizer.step()
+        pass
 
 
 def _texar_bert_adam_delta(

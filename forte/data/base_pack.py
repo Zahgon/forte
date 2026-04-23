@@ -103,7 +103,7 @@ class BaseMeta:
 
     @property
     def pack_id(self) -> int:
-        return self._pack_id
+        pass
 
 
 class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
@@ -165,14 +165,11 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         raise NotImplementedError
 
     def set_meta(self, **kwargs):
-        for k, v in kwargs.items():
-            if not hasattr(self._meta, k):
-                raise AttributeError(f"Meta has no attribute named {k}")
-            setattr(self._meta, k, v)
+        pass
 
     @property
     def pack_id(self):
-        return self._meta.pack_id
+        pass
 
     @abstractmethod
     def __iter__(self) -> Iterator[EntryType]:
@@ -187,7 +184,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
 
     @property
     def pack_name(self):
-        return self._meta.pack_name
+        pass
 
     @pack_name.setter
     def pack_name(self, pack_name: str):
@@ -200,7 +197,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
 
         """
-        self._meta.pack_name = pack_name
+        pass
 
     @classmethod
     def _deserialize(
@@ -255,13 +252,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
                 `__setstate__` to deserialize the json content into a class
                 object.
                 """
-                if json_dict.keys() == {JSON_STATE_FIELD, JSON_CLASS_FIELD}:
-                    state = json_dict[JSON_STATE_FIELD]
-                    obj_type = get_class(json_dict[JSON_CLASS_FIELD])
-                    obj = obj_type.__new__(obj_type)
-                    obj.__setstate__(state)
-                    return obj
-                return json_dict
+                pass
 
             pack = json.loads(data_content, object_hook=object_hook)
         else:
@@ -370,12 +361,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
                 `__getstate__` to serialize a class object into the its json
                 format.
                 """
-                if hasattr(obj, "__getstate__"):
-                    return {
-                        JSON_CLASS_FIELD: get_full_module_name(obj),
-                        JSON_STATE_FIELD: obj.__getstate__(),
-                    }
-                raise TypeError(f"Type {type(obj)} not serializable")
+                pass
 
             return json.dumps(
                 self, indent=indent, default=json_serialize_handler
@@ -406,29 +392,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
 
         Returns: Results of serialization.
         """
-        if zip_pack:
-            _open = gzip.open
-        else:
-            _open = open  # type:ignore
-
-        if drop_record:
-            self._creation_records.clear()
-            self._field_records.clear()
-
-        if serialize_method == "pickle":
-            with _open(output_path, mode="wb") as pickle_out:
-                pickle.dump(self, pickle_out)
-        elif serialize_method in ("jsonpickle", "json"):
-            with _open(output_path, mode="wt", encoding="utf-8") as json_out:
-                json_out.write(
-                    self.to_string(
-                        drop_record, json_method=serialize_method, indent=indent
-                    )
-                )
-        else:
-            raise NotImplementedError(
-                f"Unsupported serialization method {serialize_method}"
-            )
+        pass
 
     def view(self):
         return copy.deepcopy(self)
@@ -443,7 +407,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
 
         """
-        self.__control_component = component
+        pass
 
     def record_entry(
         self, entry: Union[Entry, int], component_name: Optional[str] = None
@@ -473,13 +437,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
 
         """
-        c = self.__control_component
-
-        if c is not None:
-            try:
-                self._field_records[c].add((entry_id, field_name))
-            except KeyError:
-                self._field_records[c] = {(entry_id, field_name)}
+        pass
 
     def on_entry_creation(
         self,
@@ -514,266 +472,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
 
         """
-        c = component_name
-
-        if c is None:
-            # Use the auto-inferred control component.
-            c = self.__control_component
-
-        def entry_getter(cls: Entry, attr_name: str):
-            """A getter function for dataclass fields of entry object.
-            Depending on the value stored in the data store and the type
-            of the attribute, the method decides how to process the value.
-
-            - Attributes represented as ``FList`` and ``FDict`` objects are stored
-                as list and dictionary respectively in the data store entry. These
-                values are converted to ``FList`` and ``FDict`` objects on the fly.
-            - When the field contains ``tid``s, we will convert them to entry
-                object on the fly. This is done by checking the type
-                information of the attribute in the entry object. If the
-                attribute is of type ``Entry`` or a ``ForwardRef``, we can
-                assume that that value stored in the data store entry represents
-                the entry's ``tid``.
-            - When values are stored as a tuple, we assume the value represents
-                a `subentry` stored in a `MultiPack`.
-            - In all other cases, the values are returned in the forms that they
-                are stored in the data store entry.
-
-            Args:
-                cls: An ``Entry`` class object.
-                attr_name: The name of the attribute.
-
-            Returns:
-                The value of the required attribute in the form specified
-                by the corresponding ``Entry`` class object.
-            """
-
-            data_store_ref = (
-                cls.pack._data_store  # pylint: disable=protected-access
-            )
-            attr_val = data_store_ref.get_attribute(
-                tid=cls.tid, attr_name=attr_name
-            )
-            attr_type = data_store_ref.get_attr_type(
-                cls.entry_type(), attr_name
-            )
-
-            if attr_type[0] in ENTRY_TYPE_DATA_STRUCTURES:
-                # Generate FList/FDict object on the fly
-                return attr_type[0](parent_entry=cls, data=attr_val)
-            elif attr_type == (type(None), (FNdArray,)):
-                # Generate FNdArray object on the fly
-                fndarray: FNdArray = FNdArray()
-                fndarray.set_data_ref(attr_val)
-                return fndarray
-
-            # Check dataclass attribute value type
-            # If the attribute was an Entry object, only its tid
-            # is stored in the DataStore and hence its needs to be converted.
-
-            # Entry objects are stored in data stores by their tid (which is
-            # of type int). Thus, if we encounter an int value, we check the
-            # type information which is stored as a tuple. if any entry in this
-            # tuple is a subclass of Entry or is a ForwardRef to another entry,
-            # we can infer that this int value represents the tid of an Entry
-            # object and thus must be converted to an object using get_entry
-            # before returning.
-            if attr_type[1] and any(
-                issubclass(entry, Entry)
-                if isclass(entry)
-                else is_forward_ref(entry)
-                for entry in list(attr_type[1])
-            ):
-                try:
-                    if isinstance(attr_val, int):
-                        return cls.pack.get_entry(tid=attr_val)
-
-                    # The condition below is to check whether the attribute's value
-                    # is a pair of integers - `(pack_id, tid)`. If so we may have
-                    # encountered a `tid` that can only be resolved by
-                    # `MultiPack.get_subentry`.
-                    elif (
-                        isinstance(attr_val, (tuple, list))
-                        and len(attr_val) == 2
-                        and all(
-                            isinstance(element, int) for element in attr_val
-                        )
-                        and hasattr(cls.pack, "get_subentry")
-                    ):
-                        # Multi pack entry
-                        return cls.pack.get_subentry(*attr_val)
-                except KeyError:
-                    pass
-            return attr_val
-
-        def entry_setter(cls: Entry, value: Any, attr_name: str):
-            """A setter function for dataclass fields of entry object.
-            When the value contains entry objects, we will convert them into
-            ``tid``s before storing to ``DataStore``. Additionally, if the entry
-            setter method is called on an attribute that does not have a pack
-            associated with it (as is the case during initialization), the value
-            of the attribute is stored in the class level cache of the ``Entry``
-            class. On the other hand, if a pack is associated with the entry,
-            the value will directly be stored in the data store.
-
-            Args:
-                cls: An ``Entry`` class object.
-                value: The value to be assigned to the attribute.
-                attr_name: The name of the attribute.
-            """
-            attr_value: Any
-
-            try:
-                pack = cls.pack
-            except AttributeError as err:
-                # This is the case when an object of an entry that has already been
-                # created before (which means an setter and getter properties are
-                # associated with its dataclass fields) is trying to be initialized.
-                # In this case, a pack is not yet associated with this entry. Thus,
-                # we store the initial values dataclass fields of such entries in the
-                # _cached_attribute_data of the Entry class.
-
-                # pylint: disable=protected-access
-                if cls.entry_type() not in Entry._cached_attribute_data:
-                    Entry._cached_attribute_data[cls.entry_type()] = {}
-
-                if (
-                    attr_name
-                    not in Entry._cached_attribute_data[cls.entry_type()]
-                ):
-                    Entry._cached_attribute_data[cls.entry_type()][
-                        attr_name
-                    ] = value
-                    return
-                else:
-                    raise KeyError(
-                        "You are trying to overwrite the value "
-                        f"of {attr_name} for a data store entry "
-                        "before it is created."
-                    ) from err
-
-            data_store_ref = (
-                pack._data_store  # pylint: disable=protected-access
-            )
-
-            attr_type = data_store_ref.get_attr_type(
-                cls.entry_type(), attr_name
-            )
-            # Assumption: Users will not assign value to a FList/FDict field.
-            # Only internal methods can set the FList/FDict field, and value's
-            # type has to be Iterator[Entry]/Dict[Any, Entry].
-            if attr_type[0] is FList:
-                try:
-                    attr_value = [entry.tid for entry in value]
-                except AttributeError as e:
-                    raise ValueError(
-                        "You are trying to assign value to a `FList` field, "
-                        "which can only accept an iterator of `Entry` objects."
-                    ) from e
-            elif attr_type[0] is FDict:
-                try:
-                    attr_value = {
-                        key: entry.tid for key, entry in value.items()
-                    }
-                except AttributeError as e:
-                    raise ValueError(
-                        "You are trying to assign value to a `FDict` field, "
-                        "which can only accept a mapping whose values are "
-                        "`Entry` objects."
-                    ) from e
-            elif attr_type == (type(None), (FNdArray,)):
-                attr_value = [
-                    None if value.dtype is None else value.dtype.str,
-                    value.shape,
-                    None if value.data is None else value.data.tolist(),
-                ]
-            elif isinstance(value, Entry):
-                attr_value = (
-                    value.tid
-                    if value.pack.pack_id == cls.pack.pack_id
-                    # When value's pack and cls' pack are not the same, we
-                    # assume that cls.pack is a MultiPack, which will resolve
-                    # `value.tid` using `MultiPack.get_subentry(pack_id, tid)`.
-                    # In this case, both pack_id and tid should be stored.
-                    else (value.pack.pack_id, value.tid)
-                )
-            else:
-                attr_value = value
-            data_store_ref.set_attribute(
-                tid=cls.tid, attr_name=attr_name, attr_value=attr_value
-            )
-
-        # If this is the first time an entry of this type is
-        # created, its attributes do not have a getter and setter
-        # property associated with them. We can thus assume that there
-        # no key in the _cached_attribute_data dictionary that has yet
-        # been created to store the dataclass fields of this entry. Thus,
-        # we create an empty dictionary to store the dataclass fields
-        # of this new entry and manually add all dataclass attributes
-        # that have been initialized to the _cached_attribute_data dict.
-        # We fetch the values of all dataclass fields by using the getattr
-        # method.
-        #
-        # Additional note added 2022/01/10:
-        # There is a case the above-mentioned implementation won't work
-        #
-        # When registering functions for payloads of the same hierarchy, exceptions
-        # will be thrown, this can be tested using the `payload_decorator_test.py`
-        # The reason is roughly because of the following steps:
-        #
-        #   1. since a parent payload class is registered, we will pass the
-        #      `not in Entry._cached_attribute_data` condition. however, since the
-        #      child payload inherit the parent payload properties and functions,
-        #      it will make some actual `getattr` call
-        #   2. For the `getattr` to be successful, this entry needs to have the
-        #      tid stored in data store first
-        #   3. we have _save_entry_to_data_store call later, which saves the tid, but
-        #      it happens later in the code.
-        #   4. we also cannot move _save_entry_to_data_store earlier, since the entry
-        #       attribute name/value pairs need to be filled in first
-        #   Thus this causes a conflict.
-        #   Currently, I used a very simple solution that surround the `getattr` call
-        #      with a try/except block, this will make the above-mentioned child
-        #      routine to pretend it doesn't have any `property`. In reality, it actually
-        #      has some `property` registered by the parent, but since the `getattr` failed
-        #      we get `None` and pretend it doesn't.
-
-        # pylint: disable=protected-access
-        if entry.entry_type() not in Entry._cached_attribute_data:
-            Entry._cached_attribute_data[entry.entry_type()] = {}
-            for name in entry.__dataclass_fields__:
-                try:
-                    attr_val = getattr(entry, name, None)
-                except KeyError:
-                    attr_val = None
-
-                if attr_val is not None:
-                    Entry._cached_attribute_data[entry.entry_type()][
-                        name
-                    ] = attr_val
-
-        # Save the input entry object in DataStore
-        self._save_entry_to_data_store(entry=entry)
-
-        # Register property functions for all dataclass fields.
-        for name in entry.__dataclass_fields__:
-            # Convert the typing annotation to the original class.
-            # This will be used to determine if a field is FList/FDict.
-            setattr(
-                type(entry),
-                name,
-                # property(fget, fset) will register a conversion layer
-                # that specifies how to retrieve/assign value of this field.
-                property(
-                    # We need to bound the attribute name and field type here
-                    # for the getter and setter of each field.
-                    fget=partial(entry_getter, attr_name=name),
-                    fset=partial(entry_setter, attr_name=name),
-                ),
-            )
-
-        # Record that this entry hasn't been added to the index yet.
-        self._pending_entries[entry.tid] = c
+        pass
 
     # TODO: how to make this return the precise type here?
     def get_entry(self, tid: int) -> EntryType:
@@ -854,12 +553,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
             A single data entry.
         """
-        for a in self.get(entry_type):
-            return a
-
-        raise EntryNotFoundError(
-            f"The entry {entry_type} is not found in the provided pack."
-        )
+        pass
 
     def get_ids_by_creator(self, component: str) -> Set[int]:
         r"""
@@ -914,9 +608,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
             The set of entry ids that are created by the input component.
         """
-        return {
-            self.get_entry(tid) for tid in self.get_ids_by_creator(component)
-        }
+        pass
 
     def get_ids_from(self, components: List[str]) -> Set[int]:
         """
@@ -929,10 +621,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
         Returns:
             The list of entry ids that are created from these components.
         """
-        valid_component_id: Set[int] = set()
-        for component in components:
-            valid_component_id |= self.get_ids_by_creator(component)
-        return valid_component_id
+        pass
 
     def _expand_to_sub_types(self, entry_type: Type[EntryType]) -> Set[Type]:
         """
@@ -946,11 +635,7 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
             A set of all the sub-types extending the provided type, including
             the input ``entry_type`` itself.
         """
-        all_types: Set[Type] = set()
-        for data_type in self._index.indexed_types():
-            if issubclass(data_type, entry_type):
-                all_types.add(data_type)
-        return all_types
+        pass
 
     def get_entries_of(
         self, entry_type: Type[EntryType], exclude_sub_types=False
@@ -988,68 +673,22 @@ class BasePack(EntryContainer[EntryType, LinkType, GroupType]):
     def get_links_from_node(
         self, node: Union[int, EntryType], as_parent: bool
     ) -> List[LinkType]:
-        links: List[LinkType] = []
-        if isinstance(node, Entry):
-            tid = node.tid
-            if tid is None:
-                raise ValueError(
-                    "The requested node has no tid. "
-                    "Have you add this entry into the datapack?"
-                )
-        elif isinstance(node, int):
-            tid = node
-        else:
-            raise TypeError(
-                "Can only get group via entry id (int) or the "
-                "group object itself (Entry)."
-            )
-
-        if not self._index.link_index_on:
-            self._index.build_link_index(self.links)
-
-        for tid in self._index.link_index(tid, as_parent=as_parent):
-            entry: EntryType = self.get_entry(tid)
-            if self.validate_link(entry):
-                links.append(entry)  # type: ignore
-        return links
+        pass
 
     def get_links_by_parent(
         self, parent: Union[int, EntryType]
     ) -> List[LinkType]:
-        return self.get_links_from_node(parent, True)
+        pass
 
     def get_links_by_child(
         self, child: Union[int, EntryType]
     ) -> List[LinkType]:
-        return self.get_links_from_node(child, False)
+        pass
 
     def get_groups_by_member(
         self, member: Union[int, EntryType]
     ) -> Set[GroupType]:
-        groups: Set[GroupType] = set()
-        if isinstance(member, Entry):
-            tid = member.tid
-            if tid is None:
-                raise ValueError(
-                    "Argument member has no tid. "
-                    "Have you add this entry into the datapack?"
-                )
-        elif isinstance(member, int):
-            tid = member
-        else:
-            raise TypeError(
-                "Can only get group via entry id (int) or the "
-                "group object itself (Entry)."
-            )
-
-        if not self._index.group_index_on:
-            self._index.build_group_index(self.groups)
-
-        for tid in self._index.group_index(tid):
-            entry: EntryType = self.get_entry(tid)
-            if self.validate_group(entry):
-                groups.add(entry)  # type: ignore
-        return groups
+        pass
 
 
 PackType = TypeVar("PackType", bound=BasePack)

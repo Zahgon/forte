@@ -145,19 +145,7 @@ class RemoteProcessor(PackProcessor):
 
     def _process(self, input_pack: DataPack):
         # Pack the input_pack and POST it to remote service
-        response = self._requests.post(
-            f"{self.configs.url}/process",
-            json={"args": json.dumps([[input_pack.to_string()]])},
-        )
-        if response.status_code != 200 or response.json()["status"] != "OK":
-            raise Exception(
-                f"{response.status_code} {response.reason}: "
-                "Invalid post request to process input pack. Please make "
-                f"sure that the remote service at {self.configs.url} is "
-                "a valid pipeline service that is up and running."
-            )
-        result = response.json()["result"]
-        input_pack.update(DataPack.from_string(result))  # type: ignore
+        pass
 
     def set_test_mode(self, app):
         """
@@ -167,14 +155,7 @@ class RemoteProcessor(PackProcessor):
         Args:
             app: A fastapi app from a Forte pipeline.
         """
-        try:
-            # pylint: disable=import-outside-toplevel
-            from fastapi.testclient import TestClient
-        except ImportError as err:
-            raise ImportError(
-                create_import_error_msg("fastapi", "remote", "RemoteProcessor")
-            ) from err
-        self._requests = TestClient(app)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

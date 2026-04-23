@@ -47,7 +47,7 @@ class PlainTextReader(PackReader):
 
     # pylint: disable=unused-argument
     def text_replace_operation(self, text: str):
-        return []
+        pass
 
     def _parse_pack(self, file_path: str) -> Iterator[DataPack]:
         pack = DataPack()

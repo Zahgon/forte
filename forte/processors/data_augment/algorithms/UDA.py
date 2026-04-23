@@ -111,24 +111,18 @@ class UDAIterator:
         self, dataset_name: Optional[str] = None, use_unsup: bool = True
     ):
         # Set the flag of using unsupervised data.
-        self._use_unsup = use_unsup
-        self._sup_iterator.switch_to_dataset(dataset_name)
+        pass
 
     def switch_to_dataset_unsup(self, dataset_name: Optional[str] = None):
-        self._unsup_iterator.switch_to_dataset(dataset_name)
+        pass
 
     @property
     def num_datasets(self) -> int:
-        return (
-            self._sup_iterator.num_datasets + self._unsup_iterator.num_datasets
-        )
+        pass
 
     @property
     def dataset_names(self) -> List[str]:
-        return (
-            self._sup_iterator.dataset_names
-            + self._unsup_iterator.dataset_names
-        )
+        pass
 
     def calculate_uda_loss(
         self, logits_orig: Tensor, logits_aug: Tensor
@@ -148,14 +142,7 @@ class UDAIterator:
             is not :attr:`'none'`, otherwise a tensor with the same shape
             as the `logits_orig`.
         """
-        uda_loss = kl_divg_loss_with_logits(
-            target_logits=logits_orig,
-            input_logits=logits_aug,
-            softmax_temperature=self._softmax_temperature,
-            confidence_threshold=self._confidence_threshold,
-            reduction=self._reduction,
-        )
-        return uda_loss
+        pass
 
     def __iter__(self):
         r"""

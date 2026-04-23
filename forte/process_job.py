@@ -19,11 +19,11 @@ class ProcessJob:
         self.__id = next(ProcessJob.counter)
 
     def set_status(self, status):
-        self.__status = status
+        pass
 
     @property
     def id(self):
-        return self.__id
+        pass
 
     @property
     def pack(self) -> BasePack[Any, Any, Any]:
@@ -43,12 +43,12 @@ class ProcessJob:
         Returns:
             None
         """
-        self.__pack = pack
+        pass
 
     @property
     def is_poison(self) -> bool:
-        return self.__is_poison
+        pass
 
     @property
     def status(self):
-        return self.__status
+        pass

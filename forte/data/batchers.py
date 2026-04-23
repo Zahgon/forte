@@ -132,29 +132,7 @@ class ProcessingBatcher(Generic[PackType], Configurable):
                 For backward compatibility issues, this function
                 return a list of `None` as contexts.
         """
-        batch_count = 0
-
-        # cache the new pack and generate batches
-        for (data_batch, instance_num) in self._get_data_batch(input_pack):
-            self.current_batch = merge_batches([self.current_batch, data_batch])
-            self.current_batch_sources.append(instance_num)
-            self.data_pack_pool.extend([input_pack] * instance_num)
-
-            # Yield a batch on two conditions.
-            # 1. If we do not want to have batches from different pack, we
-            # should yield since this pack is exhausted.
-            # 2. We should also yield when the batcher condition is met:
-            # i.e. ``_should_yield()`` is True.
-            if not self._cross_pack or self._should_yield():
-                batch_count += 1
-                yield (
-                    self.data_pack_pool,
-                    [None] * len(self.data_pack_pool),
-                    self.current_batch,
-                )
-                self.current_batch = {}
-                self.current_batch_sources = []
-                self.data_pack_pool = []
+        pass
 
     def _get_data_batch(
         self,
@@ -303,7 +281,7 @@ class FixedSizeDataPackBatcherWithExtractor(ProcessingBatcher[PackType]):
         return converted
 
     def _should_yield(self) -> bool:
-        return self.batch_is_full
+        pass
 
     def flush(
         self,
@@ -343,21 +321,7 @@ class FixedSizeDataPackBatcherWithExtractor(ProcessingBatcher[PackType]):
             An iterator of a tuple contains datapack, context instance and
             batch data.
         """
-        # cache the new pack and generate batches
-
-        for (batch, num) in self._get_data_batch(input_pack):
-            self.data_pack_pool.extend(batch["packs"])
-            self.instance_pool.extend(batch["contexts"])
-            self.feature_pool.extend(batch["features"])
-            self.pool_size += num
-
-            # Yield a batch on two conditions.
-            # 1. If we do not want to have batches from different pack, we
-            # should yield since this pack is exhausted.
-            # 2. We should also yield when the batcher condition is met:
-            # i.e. ``_should_yield()`` is True.
-            if not self._cross_pack or self._should_yield():
-                yield from self.flush()
+        pass
 
     def _get_data_batch(
         self,
@@ -368,43 +332,7 @@ class FixedSizeDataPackBatcherWithExtractor(ProcessingBatcher[PackType]):
         Args:
             data_pack: The data pack to retrieve data from.
         """
-        packs: List[PackType] = []
-        contexts: List[Annotation] = []
-        features_collection: List[Dict[str, Feature]] = []
-        current_size = self.pool_size
-
-        for instance in data_pack.get(self._context_type):
-            contexts.append(instance)
-            features = {}
-            for tag, scheme in self._feature_scheme.items():
-                features[tag] = scheme["extractor"].extract(data_pack)
-            packs.append(data_pack)
-            features_collection.append(features)
-
-            if len(contexts) == self.batch_size - current_size:
-                self.batch_is_full = True
-
-                batch = {
-                    "packs": packs,
-                    "contexts": contexts,
-                    "features": features_collection,
-                }
-
-                yield batch, len(contexts)
-                self.batch_is_full = False
-                packs = []
-                contexts = []
-                features_collection = []
-                current_size = self.pool_size
-
-        # Flush the remaining data.
-        if len(contexts) > 0:
-            batch = {
-                "packs": packs,
-                "contexts": contexts,
-                "features": features_collection,
-            }
-            yield batch, len(contexts)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:
@@ -441,7 +369,7 @@ class FixedSizeDataPackBatcher(ProcessingBatcher[DataPack]):
         self.batch_is_full = False
 
     def _should_yield(self) -> bool:
-        return self.batch_is_full
+        pass
 
     @abstractmethod
     def _get_instance(self, data_pack: DataPack) -> Iterator[Dict[str, Any]]:
@@ -481,22 +409,7 @@ class FixedSizeDataPackBatcher(ProcessingBatcher[DataPack]):
             containing the required entries and context, and ``cnt`` is
             the number of instances in the batch.
         """
-        instances: List[Dict] = []
-        current_size = sum(self.current_batch_sources)
-
-        for data in self._get_instance(data_pack):
-            instances.append(data)
-            if len(instances) == self.configs.batch_size - current_size:
-                batch = batch_instances(instances)
-                self.batch_is_full = True
-                yield batch, len(instances)
-                instances = []
-                self.batch_is_full = False
-
-        # Flush the remaining data.
-        if len(instances) > 0:
-            batch = batch_instances(instances)
-            yield batch, len(instances)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict:
@@ -537,9 +450,7 @@ class FixedSizeRequestDataPackBatcher(FixedSizeDataPackBatcher):
         Returns:
             None
         """
-        yield from data_pack.get_data(
-            self.configs.context_type, self.configs.requests.todict()
-        )
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict:
@@ -600,7 +511,7 @@ class FixedSizeMultiPackProcessingBatcher(ProcessingBatcher[MultiPack]):
         self.batch_is_full = False
 
     def _should_yield(self) -> bool:
-        return self.batch_is_full
+        pass
 
     def _get_data_batch(
         self, multi_pack: MultiPack

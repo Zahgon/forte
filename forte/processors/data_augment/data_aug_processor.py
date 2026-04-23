@@ -93,61 +93,14 @@ class DataAugProcessor(MultiPackProcessor):
         Returns:
             A bool value indicating whether the copy happens.
         """
-        # The entry should be either MultiPackLink or MultiPackGroup.
-        is_link: bool = isinstance(entry, BaseLink)
-        children: List[Entry]
-        if is_link:
-            children = [entry.get_parent(), entry.get_child()]  # type: ignore
-        else:
-            children = entry.get_members()  # type: ignore
-
-        # Get the copied children entries.
-        new_children: List[Entry] = []
-        for child_entry in children:
-            child_pack: DataPack = child_entry.pack
-            child_pack_pid: int = child_pack.pack_id
-            # The new pack should be present.
-            if (
-                child_pack_pid not in self._data_pack_map
-                or child_pack_pid not in self._entry_maps
-            ):
-                return False
-            new_child_pack: DataPack = multi_pack.get_pack_at(
-                multi_pack.get_pack_index(self._data_pack_map[child_pack_pid])
-            )
-            # The new child entry should be present.
-            if child_entry.tid not in self._entry_maps[child_pack_pid]:
-                return False
-            new_child_tid: int = self._entry_maps[child_pack_pid][
-                child_entry.tid
-            ]
-            new_child_entry: Entry = new_child_pack.get_entry(new_child_tid)
-            new_children.append(new_child_entry)
-
-        # Create the new entry and add to the multi pack.
-        new_entry: Entry
-        if is_link:
-            entry = cast(MultiPackLink, entry)
-
-            new_link_parent, new_link_child = new_children
-
-            new_entry = type(entry)(
-                multi_pack, new_link_parent, new_link_child  # type: ignore
-            )
-        else:
-            entry = cast(MultiPackGroup, entry)
-            new_entry = type(entry)(multi_pack, new_children)  # type: ignore
-        multi_pack.add_entry(new_entry)
-        return True
+        pass
 
     def _clear_states(self):
         r"""
         This function clears the states. It should be
         called after processing a multipack.
         """
-        self.replacement_op.clear_states()
-        self._data_pack_map.clear()
-        self._entry_maps.clear()
+        pass
 
     def _augment(
         self, input_pack: MultiPack, aug_pack_names: List[str]
@@ -166,71 +119,11 @@ class DataAugProcessor(MultiPackProcessor):
             A boolean value indicating if the data augmentation was
             sucessful or not.
         """
-        try:
-            self.replacement_op = create_class_with_kwargs(
-                self.configs["data_aug_op"],
-                class_args={"configs": self.configs["data_aug_op_config"]},
-            )
-
-            for pack_name in aug_pack_names:
-                data_pack: DataPack = input_pack.get_pack(pack_name)
-                self._new_data_packs[
-                    data_pack.pack_id
-                ] = self.replacement_op.perform_augmentation(data_pack)
-
-            (
-                self._data_pack_map,
-                self._entry_maps,
-            ) = self.replacement_op.get_maps()
-            return True
-        except ValueError:
-            return False
+        pass
 
     def _process(self, input_pack: MultiPack):
         # Get the pack names for augmentation.
-        aug_pack_names: List[str] = []
-
-        # Check if the DataPack exists.
-        for pack_name in self.configs["augment_pack_names"].keys():
-            if pack_name in input_pack.pack_names:
-                aug_pack_names.append(pack_name)
-
-        if len(self.configs["augment_pack_names"].keys()) == 0:
-            # Augment all the DataPacks if not specified.
-            aug_pack_names = list(input_pack.pack_names)
-
-        success = self._augment(input_pack, aug_pack_names)
-
-        if not success:
-            raise ValueError(
-                f"There was a problem encountered when performing the "
-                f"augmentation in {self.configs['data_aug_op']}."
-            )
-
-        new_packs: List[Tuple[str, DataPack]] = []
-
-        for aug_pack_name in aug_pack_names:
-            new_pack_name: str = self.configs["augment_pack_names"].get(
-                aug_pack_name, "augmented_" + aug_pack_name
-            )
-            data_pack = input_pack.get_pack(aug_pack_name)
-
-            new_packs.append(
-                (new_pack_name, self._new_data_packs[data_pack.pack_id])
-            )
-
-        for new_pack_name, new_pack in new_packs:
-            input_pack.add_pack_(new_pack, new_pack_name)
-
-        # Copy the MultiPackLinks/MultiPackGroups
-        for mpl in input_pack.get(MultiPackLink):
-            self._copy_multi_pack_link_or_group(mpl, input_pack)
-        for mpg in input_pack.get(MultiPackGroup):
-            self._copy_multi_pack_link_or_group(mpg, input_pack)
-
-        # Must be called after processing each multipack
-        # to reset internal states.
-        self._clear_states()
+        pass
 
     @classmethod
     def default_configs(cls):

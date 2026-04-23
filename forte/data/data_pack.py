@@ -141,19 +141,7 @@ def as_sorted_error_check(entries: List[EntryType]) -> SortedList:
 
     Returns: Sorted list of the input entries.
     """
-    try:
-        return SortedList(entries)
-    except TypeError as e:
-        for entry in entries:
-            if isinstance(entry, Dict) and "py/object" in entry:
-                entry_class = entry["py/object"]
-                try:
-                    get_class(entry_class)
-                except ValueError:
-                    raise UnknownOntologyClassException(
-                        f"Cannot deserialize ontology type {entry_class}, "
-                        f"make sure it is included in the PYTHONPATH."
-                    ) from e
+    pass
 
 
 class DataPack(BasePack[Entry, Link, Group]):
@@ -213,10 +201,10 @@ class DataPack(BasePack[Entry, Link, Group]):
         yield from self.audio_annotations
 
     def _init_meta(self, pack_name: Optional[str] = None) -> Meta:
-        return Meta(pack_name)
+        pass
 
     def _validate(self, entry: EntryType) -> bool:
-        return isinstance(entry, SinglePackEntries)
+        pass
 
     @property
     def text(self) -> str:
@@ -235,24 +223,21 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns:
             text data in the text payload.
         """
-        if len(self.text_payloads) > 0:
-            return str(self.get_payload_data_at(Modality.Text, 0))
-        else:
-            return ""
+        pass
 
     @property
     def audio(self):
         r"""
         Return the audio data from the first audio payload in the DataPack.
         """
-        return self.get_payload_data_at(Modality.Audio, 0)
+        pass
 
     @property
     def image(self):
         r"""
         Return the image data from the first image payload in the data pack.
         """
-        return self.get_image(0)
+        pass
 
     def get_image(self, index: int):
         """
@@ -264,7 +249,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns:
             image payload data at the specified index.
         """
-        return self.get_payload_data_at(Modality.Image, index)
+        pass
 
     @property
     def all_annotations(self) -> Iterator[Annotation]:
@@ -275,10 +260,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.Annotation`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.Annotation"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_annotations(self) -> int:
@@ -288,9 +270,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: (int) Number of the links.
 
         """
-        return self._data_store.num_entries(
-            "forte.data.ontology.top.Annotation"
-        )
+        pass
 
     @property
     def all_links(self) -> Iterator[Link]:
@@ -301,10 +281,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.Link`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.Link"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_links(self) -> int:
@@ -314,7 +291,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: Number of the links.
 
         """
-        return self._data_store.num_entries("forte.data.ontology.top.Link")
+        pass
 
     @property
     def all_groups(self) -> Iterator[Group]:
@@ -325,10 +302,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.Group`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.Group"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_groups(self):
@@ -338,7 +312,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: Number of groups.
 
         """
-        return self._data_store.num_entries("forte.data.ontology.top.Group")
+        pass
 
     @property
     def all_generic_entries(self) -> Iterator[Generics]:
@@ -348,10 +322,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: Iterator of generic
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.Generics"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_generics_entries(self):
@@ -361,7 +332,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: Number of generics entries.
 
         """
-        return self._data_store.num_entries("forte.data.ontology.top.Generics")
+        pass
 
     @property
     def all_audio_annotations(self) -> Iterator[AudioAnnotation]:
@@ -372,10 +343,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.AudioAnnotation`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.AudioAnnotation"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_audio_annotations(self):
@@ -385,9 +353,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: Number of audio annotations.
 
         """
-        return self._data_store.num_entries(
-            "forte.data.ontology.top.AudioAnnotation"
-        )
+        pass
 
     @property
     def annotations(self):
@@ -398,7 +364,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.Annotation`.
 
         """
-        return SortedList(self.all_annotations)
+        pass
 
     @property
     def generics(self):
@@ -408,7 +374,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns: SortedList of generics
 
         """
-        return SortedList(self.all_generic_entries)
+        pass
 
     @property
     def audio_annotations(self):
@@ -419,7 +385,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.AudioAnnotation`.
 
         """
-        return SortedList(self.all_audio_annotations)
+        pass
 
     @property
     def links(self):
@@ -430,7 +396,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         type :class:`~forte.data.ontology.top.Link`.
 
         """
-        return SortedList(self.all_links)
+        pass
 
     @property
     def groups(self):
@@ -531,9 +497,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns:
             The text within this span.
         """
-        return cast(
-            str, self.get_payload_data_at(Modality.Text, text_payload_index)
-        )[begin:end]
+        pass
 
     def get_span_audio(
         self, begin: int, end: int, audio_payload_index=0
@@ -552,12 +516,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Returns:
             The audio within this span.
         """
-        return cast(
-            np.ndarray,
-            self.get_payload_data_at(Modality.Audio, audio_payload_index)[
-                begin:end
-            ],
-        )
+        pass
 
     def add_text(self, text):
         """
@@ -566,8 +525,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Args:
             text: Text to be added.
         """
-        ip = TextPayload(self)
-        ip.cache = text
+        pass
 
     def set_text(
         self,
@@ -667,9 +625,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Args:
             audio: A numpy array storing the audio.
         """
-
-        ip = AudioPayload(self)
-        ip.cache = audio
+        pass
 
     def add_image(self, image):
         r"""
@@ -678,8 +634,7 @@ class DataPack(BasePack[Entry, Link, Group]):
         Args:
             image: A numpy array storing the image.
         """
-        ip = ImagePayload(self)
-        ip.cache = image
+        pass
 
     def set_image(
         self,
@@ -694,25 +649,7 @@ class DataPack(BasePack[Entry, Link, Group]):
             image_payload_index: the zero-based index of the ImagePayload
                 in this DataPack's ImagePayload entries. Defaults to 0.
         """
-        # temporary solution for backward compatibility
-        # past API use this method to add a single image in the datapack
-        if (
-            self._data_store.num_entries("forte.data.ontology.top.ImagePayload")
-            == 0
-            and image_payload_index == 0
-        ):
-            ip = ImagePayload(self)
-            logging.warning(
-                "image_payload_index is set to zero,"
-                "and there is not existing ImagePayload"
-                " in the DataPack."
-                "An `ImagePayload` will be added into the DataPack."
-                "However, we encourage user to"
-                " use DataPack.add_image() function instead."
-            )
-        else:
-            ip = self.get_payload_at(Modality.Image, image_payload_index)
-        ip.cache = image
+        pass
 
     def get_original_text(self, text_payload_index: int = 0):
         r"""Get original unmodified text from the :class:`~forte.data.data_pack.DataPack` object.
@@ -725,11 +662,7 @@ class DataPack(BasePack[Entry, Link, Group]):
             Original text after applying the `replace_back_operations` of
             :class:`~forte.data.data_pack.DataPack` object to the modified text
         """
-        tp = self.get_payload_at(Modality.Text, text_payload_index)
-        original_text, _, _, _ = data_utils_io.modify_text_and_track_ops(
-            tp.cache, tp.replace_back_operations
-        )
-        return original_text
+        pass
 
     def get_original_span(
         self, input_processed_span: Span, align_mode: str = "relaxed"
@@ -790,82 +723,7 @@ class DataPack(BasePack[Entry, Link, Group]):
             "He plays"
 
         """
-        assert align_mode in ["relaxed", "strict", "backward", "forward"]
-
-        req_begin = input_processed_span.begin
-        req_end = input_processed_span.end
-
-        def get_original_index(
-            input_index: int, is_begin_index: bool, mode: str
-        ) -> int:
-            r"""
-            Args:
-                input_index: begin or end index of the input span
-                is_begin_index: if the index is the begin index of the input
-                span or the end index of the input span
-                mode: alignment mode
-            Returns:
-                Original index that aligns with input_index
-            """
-            processed_original_spans = self.get_payload_at(
-                Modality.Text, 0
-            ).processed_original_spans
-            if len(processed_original_spans) == 0:
-                return input_index
-
-            len_processed_text = len(self.text)
-            orig_index = None
-            prev_end = 0
-            for (
-                inverse_span,
-                original_span,
-            ) in processed_original_spans:
-                # check if the input_index lies between one of the unprocessed
-                # spans
-                if prev_end <= input_index < inverse_span.begin:
-                    increment = original_span.begin - inverse_span.begin
-                    orig_index = input_index + increment
-                # check if the input_index lies between one of the processed
-                # spans
-                elif inverse_span.begin <= input_index < inverse_span.end:
-                    # look backward - backward shift of input_index
-                    if is_begin_index and mode in ["backward", "relaxed"]:
-                        orig_index = original_span.begin
-                    if not is_begin_index and mode == "backward":
-                        orig_index = original_span.begin - 1
-
-                    # look forward - forward shift of input_index
-                    if is_begin_index and mode == "forward":
-                        orig_index = original_span.end
-                    if not is_begin_index and mode in ["forward", "relaxed"]:
-                        orig_index = original_span.end - 1
-
-                # break if the original index is populated
-                if orig_index is not None:
-                    break
-                prev_end = inverse_span.end
-
-            if orig_index is None:
-                # check if the input_index lies between the last unprocessed
-                # span
-                inverse_span, original_span = processed_original_spans[-1]
-                if inverse_span.end <= input_index < len_processed_text:
-                    increment = original_span.end - inverse_span.end
-                    orig_index = input_index + increment
-                else:
-                    # check if there input_index is not valid given the
-                    # alignment mode or lies outside the processed string
-                    raise ValueError(
-                        f"The input span either does not adhere "
-                        f"to the {align_mode} alignment mode or "
-                        f"lies outside to the processed string."
-                    )
-            return orig_index
-
-        orig_begin = get_original_index(req_begin, True, align_mode)
-        orig_end = get_original_index(req_end - 1, False, align_mode) + 1
-
-        return Span(orig_begin, orig_end)
+        pass
 
     @classmethod
     def deserialize(
@@ -977,11 +835,11 @@ class DataPack(BasePack[Entry, Link, Group]):
 
     @classmethod
     def validate_link(cls, entry: EntryType) -> bool:
-        return isinstance(entry, Link)
+        pass
 
     @classmethod
     def validate_group(cls, entry: EntryType) -> bool:
-        return isinstance(entry, Group)
+        pass
 
     def get_data(
         self,
@@ -1454,8 +1312,7 @@ class DataPack(BasePack[Entry, Link, Group]):
             covered_type: The entry to find under the context type.
 
         """
-        if self._index.coverage_index(context_type, covered_type) is None:
-            self._index.build_coverage_index(self, context_type, covered_type)
+        pass
 
     def covers(
         self,
@@ -1704,15 +1561,7 @@ class DataPack(BasePack[Entry, Link, Group]):
 
     def _save_entry_to_data_store(self, entry: Entry):
         r"""Save an existing entry object into DataStore"""
-        self._entry_converter.save_entry_object(entry=entry, pack=self)
-
-        if isinstance(entry, Payload):
-            if entry.modality == Modality.Text:
-                self.text_payloads.append(entry)
-            elif entry.modality == Modality.Audio:
-                self.audio_payloads.append(entry)
-            elif entry.modality == Modality.Image:
-                self.image_payloads.append(entry)
+        pass
 
     def _get_entry_from_data_store(self, tid: int) -> Entry[Any]:
         r"""Generate a class object from entry data in DataStore"""
@@ -1759,7 +1608,7 @@ class DataIndex(BaseIndex[Entry]):
 
     @property
     def coverage_index_is_valid(self):
-        return self._coverage_index_valid
+        pass
 
     def activate_coverage_index(self):
         self._coverage_index_valid = True
@@ -1867,45 +1716,7 @@ class DataIndex(BaseIndex[Entry]):
                 :class:`Annotation` or :class:`AudioAnnotation` object to be
                 checked, or the ``tid`` of the Annotation.
         """
-        entry1_: Union[Annotation, AudioAnnotation] = (
-            self._entry_index[entry1]  # type: ignore
-            if isinstance(entry1, (int, np.integer))
-            else entry1
-        )
-        entry2_: Union[Annotation, AudioAnnotation] = (
-            self._entry_index[entry2]  # type: ignore
-            if isinstance(entry2, (int, np.integer))
-            else entry2
-        )
-
-        if not isinstance(entry1_, (Annotation, AudioAnnotation)):
-            raise TypeError(
-                f"'entry1' should be an instance of Annotation or `AudioAnnotation`,"
-                f" but get {type(entry1)}"
-            )
-
-        if not isinstance(entry2_, (Annotation, AudioAnnotation)):
-            raise TypeError(
-                f"'entry2' should be an instance of Annotation or `AudioAnnotation`,"
-                f" but get {type(entry2)}"
-            )
-
-        if (
-            isinstance(entry1_, Annotation)
-            and isinstance(entry2_, AudioAnnotation)
-        ) or (
-            isinstance(entry1_, AudioAnnotation)
-            and isinstance(entry2_, Annotation)
-        ):
-            raise TypeError(
-                "'entry1' and 'entry2' should be the same type of entry, "
-                f"but get type(entry1)={type(entry1_)}, "
-                f"typr(entry2)={type(entry2_)}"
-            )
-
-        return not (
-            entry1_.begin >= entry2_.end or entry1_.end <= entry2_.begin
-        )
+        pass
 
     def in_span(self, inner_entry: Union[int, Entry], span: Span) -> bool:
         r"""Check whether the ``inner entry`` is within the given ``span``. The

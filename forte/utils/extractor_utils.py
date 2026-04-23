@@ -103,8 +103,4 @@ def add_extractor(
     Returns:
 
     """
-    request["schemes"][name]["extractor"] = extractor
-    request["schemes"][name]["type"] = DATA_INPUT if is_input else DATA_OUTPUT
-    request["schemes"][name]["converter"] = (
-        Converter({}) if converter is None else converter
-    )
+    pass

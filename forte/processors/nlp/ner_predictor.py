@@ -108,28 +108,7 @@ class CoNLLNERPredictor(RequestPackingProcessor):
         if "model" not in self.resource.keys():
 
             def load_model(path):
-                if (
-                    self.word_alphabet is None
-                    or self.char_alphabet is None
-                    or self.ner_alphabet is None
-                ):
-                    raise ResourceError(
-                        "Error when configuring the predictor, alphabets "
-                        "loaded from the resources are not initialized."
-                    )
-
-                model = BiRecurrentConvCRF(
-                    word_embedding_table,
-                    self.char_alphabet.size(),
-                    self.ner_alphabet.size(),
-                    self.config_model,
-                )
-
-                if os.path.exists(path):
-                    with open(path, "rb") as f:
-                        weights = torch.load(f, map_location=self.device)
-                        model.load_state_dict(weights)
-                return model
+                pass
 
             self.resource.load(keys={"model": load_model}, path=resource_path)
 
@@ -204,22 +183,7 @@ class CoNLLNERPredictor(RequestPackingProcessor):
         return pred
 
     def load_model_checkpoint(self, model_path=None):
-        if self.config_model is None:
-            raise ProcessorConfigError(
-                "Model configuration for the predictor is not found."
-            )
-
-        if self.model is None:
-            raise ProcessorConfigError("Model is not set for the predictor.")
-
-        p = (
-            model_path
-            if model_path is not None
-            else self.config_model.model_path
-        )
-        ckpt = torch.load(p, map_location=self.device)
-        logger.info(f"Restoring NER model from {self.config_model.model_path}")
-        self.model.load_state_dict(ckpt["model"])
+        pass
 
     def pack(
         self,

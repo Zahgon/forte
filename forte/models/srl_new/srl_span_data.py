@@ -28,15 +28,7 @@ class SRLSpanData(tx.data.DatasetBase[str, Example]):
         super().__init__(source, hparams)
 
     def process(self, raw_example: str) -> Example:
-        raw: RawExample = json.loads(raw_example)
-        assert len(raw["sentences"]) == 1
-        sentence = raw["sentences"][0]
-        example: Example = {
-            "text": sentence,
-            "text_ids": self._vocab.map_tokens_to_ids_py(sentence),
-            "srl": [SRLSpan(*items) for items in raw["srl"][0]],
-        }
-        return example
+        pass
 
     def collate(self, examples: List[Example]) -> tx.data.Batch:
         sentences = [ex["text"] for ex in examples]

@@ -54,10 +54,7 @@ class DistributionReplacementOp(SingleAnnotationAugmentOp, Configurable):
             indicating whether the replacement happens, and the second
             element is the replaced word.
         """
-        if random.random() > self.configs.prob:
-            return False, input_anno.text
-        word: str = self.sampler.sample()
-        return True, word
+        pass
 
     def cofigure_sampler(self) -> None:
         r"""
@@ -65,39 +62,7 @@ class DistributionReplacementOp(SingleAnnotationAugmentOp, Configurable):
         used by the distribution replacement op. The sampler will be set
         according to the configuration values
         """
-        try:
-            import requests  # pylint: disable=import-outside-toplevel
-        except ImportError as e:
-            raise ImportError(
-                create_import_error_msg(
-                    "requests", "data_aug", "data augment support"
-                )
-            ) from e
-
-        try:
-            if "data_path" in self.configs["sampler_config"]["kwargs"]:
-                distribution_path = self.configs["sampler_config"]["kwargs"][
-                    "data_path"
-                ]
-                try:
-                    r = requests.get(distribution_path, timeout=30)
-                    data = r.json()
-                except requests.exceptions.RequestException:
-                    with open(distribution_path, encoding="utf8") as json_file:
-                        data = json.load(json_file)
-            else:
-                data = self.configs["sampler_config"]["kwargs"]["sampler_data"]
-
-            self.sampler = create_class_with_kwargs(
-                self.configs["sampler_config"]["type"],
-                {
-                    "configs": {
-                        "sampler_data": data,
-                    }
-                },
-            )
-        except KeyError as error:
-            raise Exception from error
+        pass
 
     @classmethod
     def default_configs(cls):

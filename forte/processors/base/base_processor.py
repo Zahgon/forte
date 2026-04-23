@@ -74,12 +74,7 @@ class BaseProcessor(PipelineComponent[PackType], ABC):
         Args:
             input_pack: The input datapack.
         """
-        if self._check_type_consistency:
-            expectation = self.expected_types_and_attributes()
-            input_pack_record = collect_input_pack_record(
-                self.resources, input_pack
-            )
-            record_types_and_attributes_check(expectation, input_pack_record)
+        pass
 
     def write_record(self, input_pack: PackType):
         r"""Method to write records of the output type of the current
@@ -93,21 +88,10 @@ class BaseProcessor(PipelineComponent[PackType], ABC):
             input_pack: The input datapack.
 
         """
-        # pylint: disable=protected-access
-        if self._check_type_consistency:
-            try:
-                self.record(input_pack._meta.record)
-            except AttributeError:
-                # For backward compatibility, no record to write.
-                logging.info(
-                    "Packs of the old format do not have the record field."
-                )
+        pass
 
     def process(self, input_pack: PackType):
-        self.check_record(input_pack)
-        # Set the component for recording purpose.
-        self._process(input_pack)
-        self.write_record(input_pack)
+        pass
 
     @abstractmethod
     def _process(self, input_pack: PackType):

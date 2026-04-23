@@ -82,20 +82,4 @@ class MarianMachineTranslator(MachineTranslator):
         self.model = self.model.to(self.device)
 
     def translate(self, src_text: str) -> str:
-        translated: List[str] = self.model.generate(
-            # TODO: Should not use prepare_seq2seq_batch for deprecation
-            **self.tokenizer.prepare_seq2seq_batch(
-                # Have to use explicitly call `convert_to_tensors` to make
-                # this line work in both transformers 3 and 4, probably won't
-                # work in 5.
-                [src_text]
-            )
-            .convert_to_tensors("pt")
-            .to(self.device)
-        )
-
-        tgt_texts: List[str] = [
-            self.tokenizer.decode(t, skip_special_tokens=True)
-            for t in translated
-        ]
-        return tgt_texts[0]
+        pass

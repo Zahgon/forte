@@ -201,18 +201,7 @@ class Vocabulary(Generic[ElementType]):
         Returns:
             The count of the element.
         """
-        if not self.do_counting:
-            if not self.do_counting:
-                raise InvalidOperationException(
-                    "The vocabulary is not configured to count the elements."
-                )
-
-        eid: int = e if isinstance(e, int) else self._element2id[e]
-        if self.is_special_token(eid):
-            raise InvalidOperationException(
-                "Count for special element is not available."
-            )
-        return self.__counter[eid]
+        pass
 
     def mark_special_element(
         self, element_id: int, element_name: str, representation: Any = None
@@ -256,7 +245,7 @@ class Vocabulary(Generic[ElementType]):
 
     def is_special_token(self, element_id: int):
         """Check whether the element is a special token."""
-        return element_id in self.__special_ids
+        pass
 
     def add_special_element(
         self,
@@ -291,30 +280,7 @@ class Vocabulary(Generic[ElementType]):
                 respectively. Any other name here is considered invalid,
                 and a `ValueError` will be thrown if provided.
         """
-        if special_token_name is not None:
-            if special_token_name not in ("PAD", "UNK"):
-                raise ValueError(
-                    "You don't have to and shouldn't provide the "
-                    "`special_token_name` if this token is not PAD or UNK"
-                )
-            self._base_special_tokens[special_token_name] = element
-
-        if element_id is not None:
-            if element_id in self._id2element:
-                raise ValueError(
-                    f"ID {element_id} has already been used in Vocabulary. "
-                )
-        else:
-            # Use auto-incremented id.
-            element_id = self.__get_next_available_id()
-
-        self._element2id[element] = element_id
-        self._id2element[element_id] = element
-
-        self.__special_ids.add(element_id)
-
-        if representation is not None:
-            self._id2repr[element_id] = representation
+        pass
 
     def add_element(
         self, element: ElementType, representation: Any = None, count: int = 1
@@ -395,26 +361,7 @@ class Vocabulary(Generic[ElementType]):
             KeyError: If element is not found and vocabulary does
                 not use <UNK> element.
         """
-        if self.use_unk:
-            idx = self._element2id.get(
-                element, self._element2id[self._base_special_tokens["UNK"]]
-            )
-        else:
-            idx = self._element2id[element]
-
-        # If a custom representation is set for this idx, we will use it.
-        if idx in self._id2repr:
-            return self._id2repr[idx]
-        elif self.method == "indexing":
-            return idx
-        elif self.method == "one-hot":
-            return self._one_hot(idx)
-        else:
-            raise InvalidOperationException(
-                f"Cannot find the representation for idx at [{idx}], it does"
-                f" not have a customized representation, and the representation"
-                f" method [{self.method}] is not supported."
-            )
+        pass
 
     def to_dict(self) -> Dict[ElementType, Any]:
         """
@@ -425,20 +372,11 @@ class Vocabulary(Generic[ElementType]):
             representation of the element (could be Integer or One-hot vector,
             depending on the settings of this class).
         """
-        vocab_dict: Dict[ElementType, Any] = {}
-        for element in self._element2id:
-            vocab_dict[element] = self.element2repr(element)
-        return vocab_dict
+        pass
 
     def _one_hot(self, idx: int):
         """Compute the one-hot encoding on the fly."""
-        vec_size = len(self._element2id)
-        if self.use_pad:
-            vec_size -= 1
-        vec = [0 for _ in range(vec_size)]
-        if idx != -1:
-            vec[idx] = 1
-        return vec
+        pass
 
     def __len__(self) -> int:
         r"""This function return the size of vocabulary.
@@ -457,7 +395,7 @@ class Vocabulary(Generic[ElementType]):
         Returns:
             bool: Whether element is found.
         """
-        return element in self._element2id
+        pass
 
     def vocab_items(self) -> Iterable[Tuple[Union[ElementType, str], int]]:
         r"""This function will loop over the (element, id) pair inside this
@@ -466,7 +404,7 @@ class Vocabulary(Generic[ElementType]):
         Returns:
             Iterable[Tuple]: Iterables of (element, id) pair.
         """
-        return self._element2id.items()
+        pass
 
     def get_pad_value(self) -> Union[None, int, List[int]]:
         r"""This function will get the representation of the PAD element for
@@ -477,9 +415,7 @@ class Vocabulary(Generic[ElementType]):
             Union[None, int, List[int]]: The PAD element. Check
             the behavior of this function in the class documentation.
         """
-        if self.use_pad:
-            return self.element2repr(self._base_special_tokens["PAD"])
-        return None
+        pass
 
     def filter(self, vocab_filter: "VocabFilter") -> "Vocabulary":
         """
@@ -495,50 +431,7 @@ class Vocabulary(Generic[ElementType]):
         Returns:
             A new vocabulary after filtering.
         """
-        # Make a new vocab class:
-        # 1. We do not add the PAD or UNK at init, but will copy them later.
-        # 2. We also ignore other special tokens at init, but copy them later.
-        # 2. We follow the do_counting setup.
-        vocab: Vocabulary = Vocabulary(
-            self.method,
-            use_pad=False,
-            use_unk=False,
-            do_counting=self.do_counting,
-        )
-        # We then set these flag manually based on this vocabulary.
-        vocab.use_pad = self.use_pad
-        vocab.use_unk = self.use_unk
-
-        # Now we copy all the vocabulary items to the new vocab.
-        for element, eid in self.vocab_items():
-            # Copy the special tokens regardless of the filter.
-            if self.is_special_token(eid):
-                element_name = None
-                try:
-                    if element == self._base_special_tokens["PAD"]:
-                        element_name = "PAD"
-                except KeyError:
-                    # No PAD in the origin vocab.
-                    pass
-
-                try:
-                    if element == self._base_special_tokens["UNK"]:
-                        element_name = "UNK"
-                except KeyError:
-                    # No UNK in the origin vocab.
-                    pass
-
-                # Special element value must be string.
-                assert isinstance(element, str)
-                vocab.add_special_element(
-                    element, eid, self._id2repr.get(element, None), element_name
-                )
-            elif not vocab_filter.filter(eid):
-                vocab.add_element(
-                    element,
-                    count=self.get_count(eid) if self.do_counting else 1,
-                )
-        return vocab
+        pass
 
 
 class VocabFilter(ABC):
@@ -600,13 +493,4 @@ class FrequencyVocabFilter(VocabFilter):
             )
 
     def filter(self, element_id: int) -> bool:
-        freq = self._vocab.get_count(element_id)
-
-        will_filter = False
-        if self.min_freq >= 0 and freq < self.min_freq:
-            will_filter = True
-
-        if 0 <= self.max_freq < freq:
-            will_filter = True
-
-        return will_filter
+        pass

@@ -37,7 +37,7 @@ class Dictionary:
         Returns:
             synonyms of the word.
         """
-        return []
+        pass
 
     def get_antonyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -50,7 +50,7 @@ class Dictionary:
         Returns:
             Antonyms of the word.
         """
-        return []
+        pass
 
     def get_hypernyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -63,7 +63,7 @@ class Dictionary:
         Returns:
             Hypernyms of the word.
         """
-        return []
+        pass
 
     def get_hyponyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -76,7 +76,7 @@ class Dictionary:
         Returns:
             Hyponyms of the word.
         """
-        return []
+        pass
 
 
 class WordnetDictionary(Dictionary):
@@ -113,17 +113,7 @@ class WordnetDictionary(Dictionary):
         """
         return WORDNET POS compliance to WORDNET lemmatization (a,n,r,v)
         """
-        if treebank_tag.startswith("J"):
-            return self.model.ADJ
-        elif treebank_tag.startswith("V"):
-            return self.model.VERB
-        elif treebank_tag.startswith("N"):
-            return self.model.NOUN
-        elif treebank_tag.startswith("R"):
-            return self.model.ADV
-        else:
-            # As default pos in lemmatization is Noun
-            return self.model.NOUN
+        pass
 
     def get_lemmas(
         self,
@@ -148,33 +138,7 @@ class WordnetDictionary(Dictionary):
                 - ``'HYPERNYM'``
                 - ``'HYPONYM'``
         """
-        res: List[str] = []
-        pos_wordnet = None
-        # The POS property is used for retrieving lemmas with the same POS.
-        if pos_tag and len(pos_tag) > 0:
-            pos_wordnet = self._get_wordnet_pos(pos_tag)
-
-        for synonym in self.model.synsets(word, pos=pos_wordnet, lang=lang):
-            for lemma in synonym.lemmas(lang=lang):
-                if lemma_type == "SYNONYM":
-                    res.append(lemma.name())
-                elif lemma_type == "ANTONYM":
-                    for antonym in lemma.antonyms():
-                        res.append(antonym.name())
-                elif lemma_type == "HYPERNYM":
-                    for hypernym in lemma.hypernyms():
-                        res.append(hypernym.name())
-                elif lemma_type == "HYPONYM":
-                    for hyponym in lemma.hyponyms():
-                        res.append(hyponym.name())
-                else:
-                    raise KeyError(
-                        f"The type {type} does not belong to "
-                        '["SYNONYM", "ANTONYM", '
-                        '"HYPERNYM", "HYPONYM"]]'
-                    )
-        # The phrases are concatenated with "_" in wordnet.
-        return [word.replace("_", " ") for word in res]
+        pass
 
     def get_synonyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -182,7 +146,7 @@ class WordnetDictionary(Dictionary):
         r"""
         This function replaces a word with synonyms from a WORDNET dictionary.
         """
-        return self.get_lemmas(word, pos_tag, lang, lemma_type="SYNONYM")
+        pass
 
     def get_antonyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -190,7 +154,7 @@ class WordnetDictionary(Dictionary):
         r"""
         This function replaces a word with antonyms from a WORDNET dictionary.
         """
-        return self.get_lemmas(word, pos_tag, lang, lemma_type="ANTONYM")
+        pass
 
     def get_hypernyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -198,7 +162,7 @@ class WordnetDictionary(Dictionary):
         r"""
         This function replaces a word with hypernyms from a WORDNET dictionary.
         """
-        return self.get_lemmas(word, pos_tag, lang, lemma_type="HYPERNYM")
+        pass
 
     def get_hyponyms(
         self, word: str, pos_tag: str = "", lang: str = "eng"
@@ -206,4 +170,4 @@ class WordnetDictionary(Dictionary):
         r"""
         This function replaces a word with hyponyms from a WORDNET dictionary.
         """
-        return self.get_lemmas(word, pos_tag, lang, lemma_type="HYPONYM")
+        pass

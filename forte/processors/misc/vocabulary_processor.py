@@ -119,16 +119,13 @@ class Alphabet:
         return self.instance2index.items()
 
     def close(self):
-        self.keep_growing = False
+        pass
 
     def open(self):
-        self.keep_growing = True
+        pass
 
     def get_content(self):
-        return {
-            "instance2index": self.instance2index,
-            "instances": self.instances,
-        }
+        pass
 
     def __from_json(self, data):
         self.instances = data["instances"]
@@ -142,21 +139,7 @@ class Alphabet:
             output_directory: Directory to save model and weights.
             name: The alphabet saving name, optional.
         """
-        saving_name = name if name else self.__name
-
-        if not os.path.exists(output_directory):
-            os.makedirs(output_directory)
-
-        with open(
-            os.path.join(output_directory, saving_name + ".json"),
-            "w",
-            encoding="utf-8",
-        ) as out:
-            json.dump(
-                self.get_content(),
-                out,
-                indent=4,
-            )
+        pass
 
     def load(self, input_directory, name=None):
         loading_name = name if name else self.__name

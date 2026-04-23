@@ -129,9 +129,7 @@ class TrainPreprocessor:
         Returns:
 
         """
-        extractor_utils.add_extractor(
-            self._request, name, extractor, is_input, converter
-        )
+        pass
 
     @staticmethod
     def default_configs():
@@ -219,21 +217,7 @@ class TrainPreprocessor:
         self._vocab_ready = True
 
     def _build_dataset_iterator(self) -> DataIterator:
-        context_type: Type[EntryType] = self._request["context_type"]  # type: ignore
-        schemes: Dict[str, Dict[str, Any]] = self._request["schemes"]
-
-        data_source = DataPackIterator(
-            pack_iterator=iter(self._cached_packs),
-            context_type=context_type,
-            request={context_type: []},
-        )
-
-        dataset = DataPackDataset(
-            data_source, schemes, self._config.dataset, self.device
-        )
-        iterator = DataIterator(dataset)
-
-        return iterator
+        pass
 
     @property
     def request(self) -> Dict:
@@ -297,9 +281,7 @@ class TrainPreprocessor:
             - `"schemes.tag.type"`: TrainPreprocessor.DATA_INPUT/DATA_OUTPUT
               Denoting whether this feature is the input or output feature.
         """
-        if not self._request:
-            self._parse_request(self._request)
-        return self._request
+        pass
 
     @property
     def device(self) -> device:
@@ -313,7 +295,7 @@ class TrainPreprocessor:
         r"""A :class:`~forte.common.configuration.Config` maintaining all the
         configurable options for this `TrainPreprocessor`.
         """
-        return self._config
+        pass
 
     def get_train_batch_iterator(self) -> Iterator[Batch]:
         r"""
@@ -336,12 +318,4 @@ class TrainPreprocessor:
             :class:`~forte.data.data_pack_dataset.DataPackDataset` for details
             about its structure.
         """
-        if not self._request:
-            raise ValueError("Feature resource is not parsed")
-
-        if not self._vocab_ready:
-            raise ValueError("Vocab is not built")
-
-        dataset_iter = self._build_dataset_iterator()
-
-        return iter(dataset_iter)
+        pass

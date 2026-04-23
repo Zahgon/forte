@@ -47,65 +47,7 @@ class RandomWordSplitDataAugmentOp(BaseDataAugmentationOp):
         This function splits a given word at a random position and replaces
         the original word with 2 split parts of it.
         """
-        augment_entry = get_class(self.configs["augment_entry"])
-
-        annotations: List[Annotation] = []
-        indexes: List[int] = []
-        endings = []
-        annos: Iterable[Annotation] = data_pack.get(augment_entry)
-        try:
-            for idx, anno in enumerate(annos):
-                annotations.append(anno)
-                indexes.append(idx)
-                endings.append(anno.end)
-            if len(annotations) > 0:
-                annotation_to_split = random.sample(
-                    [
-                        (anno, idx)
-                        for (anno, idx) in zip(annotations, indexes)
-                        if (anno.end - anno.begin) > 1
-                    ],
-                    ceil(self.configs["alpha"] * len(annotations)),
-                )
-                annotation_to_split = sorted(
-                    annotation_to_split, key=lambda x: x[1], reverse=True
-                )
-                for curr_anno in annotation_to_split:
-                    src_anno, src_idx = curr_anno
-                    splitting_position = random.randrange(
-                        1, (src_anno.end - src_anno.begin)
-                    )
-                    word_split = [
-                        src_anno.text[:splitting_position],
-                        src_anno.text[splitting_position:],
-                    ]
-                    if src_idx != 0:
-                        first_position = endings[src_idx - 1] + 1
-                        second_position = endings[src_idx]
-                        word_split[1] = " " + word_split[1]
-                    else:
-                        first_position = 0
-                        second_position = endings[0]
-                        word_split[1] = " " + word_split[1]
-
-                    self.insert_annotated_span(
-                        word_split[1],
-                        data_pack,
-                        second_position,
-                        self.configs["augment_entry"],
-                    )
-
-                    self.delete_annotation(src_anno)
-
-                    self.insert_annotated_span(
-                        word_split[0],
-                        data_pack,
-                        first_position,
-                        self.configs["augment_entry"],
-                    )
-            return True
-        except ValueError:
-            return False
+        pass
 
     @classmethod
     def default_configs(cls):

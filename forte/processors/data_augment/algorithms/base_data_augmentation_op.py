@@ -115,9 +115,7 @@ class BaseDataAugmentationOp(Configurable):
         Returns:
             A new data pack holds the text after replacement.
         """
-        self.augment(input_pack)
-        augmented_data_pack = self._apply_augmentations(input_pack)
-        return augmented_data_pack
+        pass
 
     def _copy_link_or_group(
         self,
@@ -137,52 +135,7 @@ class BaseDataAugmentationOp(Configurable):
         Returns:
             A bool value indicating whether the copy happens successfully.
         """
-
-        # If the entry has been copied, return True.
-        if entry.tid in entry_map:
-            return True
-
-        # The entry should be either Link or Group.
-        is_link: bool = isinstance(entry, Link)
-
-        # Get the children entries.
-        children: List[Entry]
-        if is_link:
-            children = [entry.get_parent(), entry.get_child()]  # type: ignore
-        else:
-            children = entry.get_members()  # type: ignore
-
-        # Copy the children entries.
-        new_children: List[Entry] = []
-        for child_entry in children:
-            if isinstance(child_entry, (Link, Group)):
-                # Recursively copy the children Links/Groups.
-                if not self._copy_link_or_group(
-                    child_entry, entry_map, new_pack
-                ):
-                    return False
-            else:
-                # Children Annotation must have been copied.
-                if child_entry.tid not in entry_map:
-                    return False
-            new_child: Entry = new_pack.get_entry(entry_map[child_entry.tid])
-            new_children.append(new_child)
-
-        # Create the new entry and add to the new pack.
-        new_entry: Entry
-        if is_link:
-            entry = cast(Link, entry)
-            new_link_parent: Entry = new_children[0]
-            new_link_child: Entry = new_children[1]
-            new_entry = type(entry)(
-                new_pack, new_link_parent, new_link_child  # type: ignore
-            )
-        else:
-            entry = cast(Group, entry)
-            new_entry = type(entry)(new_pack, new_children)  # type: ignore
-        new_pack.add_entry(new_entry)
-        entry_map[entry.tid] = new_entry.tid
-        return True
+        pass
 
     def _overlap_with_existing(self, pid: int, begin: int, end: int) -> bool:
         r"""
@@ -197,23 +150,7 @@ class BaseDataAugmentationOp(Configurable):
             True if the input span overlaps with
             any existing spans, False otherwise.
         """
-        if len(self._replaced_annos[pid]) == 0:
-            return False
-        ind: int = (
-            bisect_left(self._replaced_annos[pid], (Span(begin, begin), "")) - 1
-        )
-        if ind < 0:
-            ind += 1
-
-        while ind < len(self._replaced_annos[pid]):
-            span: Span = self._replaced_annos[pid][ind][0]
-            if not (span.begin >= end or span.end <= begin):
-                return True
-            if span.begin > end:
-                break
-            ind += 1
-
-        return False
+        pass
 
     def modify_index(
         self,
@@ -422,207 +359,7 @@ class BaseDataAugmentationOp(Configurable):
             exists within a span that is deleted by the `delete_span` function, it will
             not be added to the new data pack.
         """
-
-        replaced_annotations = self._replaced_annos[data_pack.pack_id]
-
-        if len(replaced_annotations) == 0:
-            return deepcopy(data_pack)
-
-        spans: List[Span] = [span for span, _ in replaced_annotations]
-        replacement_strs: List[str] = [
-            replacement_str for _, replacement_str in replaced_annotations
-        ]
-
-        # Get the new text for the new data pack.
-        new_text: str = ""
-        for i, span in enumerate(spans):
-            new_span_str = replacement_strs[i]
-            # First, get the gap text between last and this span.
-            last_span_end: int = spans[i - 1].end if i > 0 else 0
-            gap_text: str = data_pack.text[last_span_end : span.begin]
-            new_text += gap_text
-            # Then, append the replaced new text.
-            new_text += new_span_str
-
-        # Finally, append to new_text the text after the last span.
-        new_text += data_pack.text[spans[-1].end :]
-
-        # Get the span (begin, end) before and after replacement.
-        new_spans: List[Span] = []
-
-        # Bias is the delta between the beginning
-        # indices before & after replacement.
-        bias: int = 0
-        for i, span in enumerate(spans):
-            old_begin: int = span.begin
-            old_end: int = span.end
-            new_begin: int = old_begin + bias
-            new_end = new_begin + len(replacement_strs[i])
-            new_spans.append(Span(new_begin, new_end))
-            bias = new_end - old_end
-
-        new_pack: DataPack = DataPack()
-        new_pack.set_text(new_text)
-
-        entry_map: Dict[int, int] = {}
-        insert_ind: int = 0
-        pid: int = data_pack.pack_id
-
-        # Only iterate over those entries that are necessary. ie. the
-        # ones that are inserted or are present in the other_entry_policy
-        # config.
-        existing_entries = self.configs["other_entry_policy"].keys()
-
-        new_entries: Dict[str, List[Tuple[int, int]]] = {}
-        for pos, data in self._inserted_text[pid].items():
-            new_entries[data[1]] = new_entries.get(data[1], []) + [
-                (pos, data[0])
-            ]
-
-        entries_to_copy: Set[str] = set(
-            list(existing_entries)
-            + [val for val in new_entries if val is not None]
-        )
-
-        def _insert_new_span(
-            entry_class: str,
-            insert_ind: int,
-            inserted_annos: List[Tuple[int, int]],
-            new_pack: DataPack,
-            spans: List[Span],
-            new_spans: List[Span],
-        ):
-            """
-            An internal helper function for insertion.
-
-            Args:
-                entry_class: The new annotation type to be created.
-                insert_ind: The index to be insert.
-                inserted_annos: The annotation span information to be inserted.
-                new_pack: The new data pack to insert the annotation.
-                spans: The original spans before replacement, should be
-                  a sorted ascending list.
-                new_spans: The original spans before replacement, should be
-                  a sorted ascending list.
-            """
-            pos: int
-            length: int
-            pos, length = inserted_annos[insert_ind]
-            if entry_class is None:
-                return
-            insert_end: int = self.modify_index(
-                pos,
-                spans,
-                new_spans,
-                is_begin=False,
-                # Include the inserted span itself.
-                is_inclusive=True,
-            )
-            insert_begin: int = insert_end - length
-            new_anno = create_class_with_kwargs(
-                entry_class,
-                {"pack": new_pack, "begin": insert_begin, "end": insert_end},
-            )
-            new_pack.add_entry(new_anno)
-
-        # Iterate over all the original entries and modify their spans.
-        for entry_to_copy in entries_to_copy:
-
-            class_to_copy = get_class(entry_to_copy)
-            insert_ind = 0
-
-            if not issubclass(class_to_copy, Annotation):
-                raise AttributeError(
-                    f"The entry type to copy from [{entry_to_copy}] is not "
-                    f"a sub-class of 'forte.data.ontology.top.Annotation'."
-                )
-
-            if entry_to_copy not in new_entries:
-                new_entries[entry_to_copy] = []
-
-            orig_annos: Iterable[Annotation] = data_pack.get(class_to_copy)
-
-            for orig_anno in orig_annos:
-                # Dealing with insertion/deletion only for augment_entry.
-                while (
-                    insert_ind < len(new_entries[entry_to_copy])
-                    and new_entries[entry_to_copy][insert_ind][0]
-                    <= orig_anno.begin
-                ):
-                    # Preserve the order of the spans with merging sort.
-                    # It is a 2-way merging from the inserted spans
-                    # and original spans based on the begin index.
-                    _insert_new_span(
-                        entry_to_copy,
-                        insert_ind,
-                        new_entries[entry_to_copy],
-                        new_pack,
-                        spans,
-                        new_spans,
-                    )
-                    insert_ind += 1
-
-                # Deletion
-                if orig_anno.tid in self._deleted_annos_id[pid]:
-                    continue
-
-                # Auto align the spans.
-                span_new_begin: int = orig_anno.begin
-                span_new_end: int = orig_anno.end
-
-                if (entry_to_copy in new_entries) or self.configs[
-                    "other_entry_policy"
-                ][entry_to_copy] == "auto_align":
-                    # Only inclusive when the entry is not augmented.
-                    # E.g.: A Sentence include the inserted Token on the edge.
-                    # E.g.: A Token shouldn't include a nearby inserted Token.
-                    is_inclusive = (entry_to_copy in existing_entries) and (
-                        entry_to_copy not in new_entries
-                    )
-                    span_new_begin = self.modify_index(
-                        orig_anno.begin, spans, new_spans, True, is_inclusive
-                    )
-                    span_new_end = self.modify_index(
-                        orig_anno.end, spans, new_spans, False, is_inclusive
-                    )
-
-                # If an annotation is within a deleted span, there
-                # is no need to add that annotation to the new data pack
-                if span_new_begin == span_new_end:
-                    continue
-
-                new_anno = create_class_with_kwargs(
-                    entry_to_copy,
-                    {
-                        "pack": new_pack,
-                        "begin": span_new_begin,
-                        "end": span_new_end,
-                    },
-                )
-                new_pack.add_entry(new_anno)
-                entry_map[orig_anno.tid] = new_anno.tid
-
-            # Deal with spans after the last annotation in the original pack.
-            while insert_ind < len(new_entries[entry_to_copy]):
-                _insert_new_span(
-                    entry_to_copy,
-                    insert_ind,
-                    new_entries[entry_to_copy],
-                    new_pack,
-                    spans,
-                    new_spans,
-                )
-                insert_ind += 1
-
-        # Iterate over and copy the links/groups in the datapack.
-        for link in data_pack.get(Link):
-            self._copy_link_or_group(link, entry_map, new_pack)
-        for group in data_pack.get(Group):
-            self._copy_link_or_group(group, entry_map, new_pack)
-
-        self._data_pack_map[pid] = new_pack.pack_id
-        self._entry_maps[pid] = entry_map
-        return new_pack
+        pass
 
     def insert_span(
         self, inserted_text: str, data_pack: DataPack, pos: int
@@ -643,16 +380,7 @@ class BaseDataAugmentationOp(Configurable):
         Returns:
             A bool value. True if the insertion happened, False otherwise.
         """
-
-        pid: int = data_pack.pack_id
-        if self._overlap_with_existing(pid, pos, pos):
-            return False
-
-        if pos not in self._inserted_text[pid]:
-            self._replaced_annos[pid].add((Span(pos, pos), inserted_text))
-            self._inserted_text[pid][pos] = (len(inserted_text), None)
-            return True
-        return False
+        pass
 
     def insert_annotated_span(
         self,
@@ -678,18 +406,7 @@ class BaseDataAugmentationOp(Configurable):
             A bool value. True if the insertion happened, False otherwise.
 
         """
-        pid: int = data_pack.pack_id
-        if self._overlap_with_existing(pid, pos, pos):
-            return False
-
-        if pos not in self._inserted_text[pid]:
-            self._replaced_annos[pid].add((Span(pos, pos), inserted_text))
-            self._inserted_text[pid][pos] = (
-                len(inserted_text),
-                annotation_type,
-            )
-            return True
-        return False
+        pass
 
     def delete_annotation(self, input_anno: Annotation) -> bool:
         r"""
@@ -702,13 +419,7 @@ class BaseDataAugmentationOp(Configurable):
         Returns:
             A bool value. True if the deletion happened, False otherwise.
         """
-        pid: int = input_anno.pack.pack_id
-        if self._overlap_with_existing(pid, input_anno.begin, input_anno.end):
-            return False
-
-        self._replaced_annos[pid].add((input_anno.span, ""))
-        self._deleted_annos_id[pid].add(input_anno.tid)
-        return True
+        pass
 
     def delete_span(self, data_pack: DataPack, begin: int, end: int) -> bool:
         r"""
@@ -725,13 +436,7 @@ class BaseDataAugmentationOp(Configurable):
         Returns:
             A bool value. True if the deletion happened, False otherwise.
         """
-
-        pid: int = data_pack.pack_id
-        if self._overlap_with_existing(pid, begin, end):
-            return False
-
-        self._replaced_annos[pid].add((Span(begin, end), ""))
-        return True
+        pass
 
     def replace_annotations(
         self, replacement_anno: Annotation, replaced_text
@@ -748,27 +453,14 @@ class BaseDataAugmentationOp(Configurable):
         Returns:
             A bool value. True if the replacement happened, False otherwise.
         """
-        pid: int = replacement_anno.pack.pack_id
-        if self._overlap_with_existing(
-            pid, replacement_anno.begin, replacement_anno.end
-        ):
-            return False
-
-        self._replaced_annos[pid].add(
-            (Span(replacement_anno.begin, replacement_anno.end), replaced_text)
-        )
-        return True
+        pass
 
     def clear_states(self):
         r"""
         This function clears the states. It should be
         called after processing a multipack.
         """
-        self._replaced_annos.clear()
-        self._inserted_text.clear()
-        self._deleted_annos_id.clear()
-        self._data_pack_map.clear()
-        self._entry_maps.clear()
+        pass
 
     def get_maps(self) -> Tuple[Dict[int, int], Dict[int, Dict[int, int]]]:
         r"""
@@ -779,7 +471,7 @@ class BaseDataAugmentationOp(Configurable):
             A tuple of two elements. The first element is the data pack
             map (dict) and the second element is the entry maps (dict)
         """
-        return self._data_pack_map, self._entry_maps
+        pass
 
     @abstractmethod
     def augment(self, data_pack: DataPack) -> bool:

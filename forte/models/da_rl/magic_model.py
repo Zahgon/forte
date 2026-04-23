@@ -109,17 +109,7 @@ class MetaModule(nn.ModuleList):
         return self._type.forward(self, *args, **kwargs)
 
     def update_params(self, deltas: Dict[str, torch.Tensor]):
-        sub_params: Dict[str, torch.Tensor] = {}
-        for key, delta in deltas.items():
-            if "." not in key:
-                self._buffers[key] = self._buffers[key] + delta
-            else:
-                attr = key.split(".")[0]
-                if attr not in sub_params:
-                    sub_params[attr] = {}
-                sub_params[attr][".".join(key.split(".")[1:])] = delta
-        for key, value in sub_params.items():
-            self._modules[key].update_params(value)
+        pass
 
 
 class TexarBertMetaModule(

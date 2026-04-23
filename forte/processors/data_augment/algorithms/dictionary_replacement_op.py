@@ -54,16 +54,7 @@ class DictionaryReplacementOp(SingleAnnotationAugmentOp):
             indicating whether the replacement happens, and the second
             element is the replaced string.
         """
-        # If the replacement does not happen, return False.
-        if random.random() > self.configs.prob:
-            return False, input_anno.text
-        word = input_anno.text
-        pos_tag = input_anno.pos
-        lang = self.configs.lang
-        synonyms = self.dictionary.get_synonyms(word, pos_tag, lang)
-        if len(synonyms) == 0:
-            return False, word
-        return True, random.choice(synonyms)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

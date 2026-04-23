@@ -254,9 +254,7 @@ class Pipeline(Generic[PackType]):
                 is a YAML file that specify the structure and parameters of the
                 pipeline.
         """
-        with open(config_path, encoding="utf-8") as f:
-            configs = yaml.safe_load(f)
-            self.init_from_config(configs)
+        pass
 
     def init_from_config(self, configs: Dict[str, Any]):
         r"""Initialized the pipeline (ontology and processors) from the
@@ -273,60 +271,7 @@ class Pipeline(Generic[PackType]):
                 based on the fields specified in `states.attribute` and
                 `states.resource`.
         """
-        # Validate IR version
-        if configs.get("forte_ir_version") != FORTE_IR_VERSION:
-            raise ProcessorConfigError(
-                f"forte_ir_version={configs.get('forte_ir_version')} not "
-                "supported. Please make sure the format of input IR complies "
-                f"with forte_ir_version={FORTE_IR_VERSION}."
-            )
-
-        # Add components from IR
-        is_first: bool = True
-        for component_config in configs.get("components", []):
-            component = create_class_with_kwargs(
-                class_name=component_config["type"],
-                class_args=component_config.get("kwargs", {}),
-            )
-
-            if is_first:
-                if not isinstance(component, BaseReader):
-                    raise ProcessorConfigError(
-                        "The first component of a pipeline must be a reader."
-                    )
-                self.set_reader(component, component_config.get("configs", {}))
-                is_first = False
-            else:
-                # Can be processor, caster, or evaluator
-                selector_config = component_config.get("selector")
-                self.add(
-                    component=component,
-                    config=component_config.get("configs", {}),
-                    selector=selector_config
-                    and create_class_with_kwargs(
-                        class_name=selector_config["type"],
-                        class_args=selector_config.get("kwargs", {}),
-                    ),
-                    selector_config=None
-                    if selector_config is None
-                    else selector_config.get("configs"),
-                )
-
-        # Set pipeline states and resources
-        states_config: Dict[str, Dict] = configs.get("states", {})
-        for attr, val in states_config.get("attribute", {}).items():
-            setattr(self, attr, val)
-        resource_config: Dict[str, Dict] = states_config.get("resource", {})
-        if "onto_specs_dict" in resource_config:
-            self.resource.update(
-                onto_specs_dict=resource_config["onto_specs_dict"]
-            )
-        if "merged_entry_tree" in resource_config:
-            self.resource.update(
-                merged_entry_tree=EntryTree().fromdict(
-                    resource_config["merged_entry_tree"]
-                ),
-            )
+        pass
 
     def _dump_to_config(self):
         r"""Serialize the pipeline to an IR(intermediate representation).
@@ -336,155 +281,7 @@ class Pipeline(Generic[PackType]):
         Returns:
             dict: A dictionary storing IR.
         """
-
-        def test_jsonable(test_dict: Dict, err_msg: str):
-            r"""Check if a dictionary is JSON serializable"""
-            try:
-                json.dumps(test_dict)
-                return test_dict
-            except (TypeError, OverflowError) as e:
-                raise ProcessorConfigError(err_msg) from e
-
-        # Check for data completeness
-        if self._reader_config is None:
-            raise ProcessorConfigError(
-                "The configuration for the pipeline is incomplete, the reader "
-                "configuration is None."
-            )
-
-        if any(c is None for c in self.component_configs):
-            raise ProcessorConfigError(
-                "The configuration for the pipeline is incomplete, one of the component "
-                "configurations is None"
-            )
-
-        if any(c is None for c in self._selectors_configs):
-            raise ProcessorConfigError(
-                "The configuration for the pipeline is incomplete, one of the selector "
-                "configurations is None"
-            )
-
-        get_err_msg: Dict = {
-            "reader": lambda reader: (
-                "The reader of the pipeline cannot be JSON serialized. This is"
-                " likely due to some parameters in the configuration of the "
-                f"reader {get_full_module_name(reader)} cannot be serialized "
-                "in JSON. To resolve this issue, you can consider implementing"
-                " a JSON serialization for that parameter type or changing the"
-                " parameters of this reader. Note that in order for the reader"
-                " to be serialized in JSON, all the variables defined in both "
-                "the default_configs and the configuration passed in during "
-                "pipeline.set_reader() need to be JSON-serializable. You can "
-                "find in the stack trace the type of the un-serializable "
-                "parameter."
-            ),
-            "component": lambda component: (
-                "One component of the pipeline cannot be JSON serialized. This"
-                " is likely due to some parameters in the configuration of the"
-                f" component {get_full_module_name(component)} cannot be "
-                "serialized in JSON. To resolve this issue, you can consider "
-                "implementing a JSON serialization for that parameter type or "
-                "changing the parameters of the component. Note that in order "
-                "for the component to be serialized in JSON, all the variables"
-                " defined in both the default_configs and the configuration "
-                "passed in during pipeline.add() need to be JSON-serializable."
-                " You can find in the stack trace the type of the "
-                "un-serializable parameter."
-            ),
-            "selector": lambda selector: (
-                "A selector cannot be JSON serialized. This is likely due to "
-                "some __init__ parameters for class "
-                f"{get_full_module_name(selector)} cannot be serialized in "
-                "JSON. To resolve this issue, you can consider implementing a "
-                "JSON serialization for that parameter type or changing the "
-                "signature of the __init__ function. You can find in the stack"
-                " trace the type of the un-serializable parameter."
-            ),
-        }
-
-        configs: Dict = {
-            "forte_ir_version": FORTE_IR_VERSION,
-            "components": [],
-            "states": {},
-        }
-
-        # Serialize pipeline components
-        configs["components"].append(
-            {
-                "type": get_full_module_name(self._reader),
-                "configs": test_jsonable(
-                    test_dict=self._reader_config.todict(),
-                    err_msg=get_err_msg["reader"](self._reader),
-                ),
-            }
-        )
-        for component, config, selector, selector_config in zip(
-            self.components,
-            self.component_configs,
-            self._selectors,
-            self._selectors_configs,
-        ):
-            if config is None:
-                raise ProcessorConfigError(
-                    "The configuration for the pipeline is incomplete, one of the component "
-                    "configurations is None"
-                )
-
-            if selector_config is None:
-                raise ProcessorConfigError(
-                    "The configuration for the pipeline is incomplete, one of the selector "
-                    "configurations is None"
-                )
-
-            configs["components"].append(
-                {
-                    "type": get_full_module_name(component),
-                    "configs": test_jsonable(
-                        test_dict=config.todict(),
-                        err_msg=get_err_msg["component"](component),
-                    ),
-                    "selector": {
-                        "type": get_full_module_name(selector),
-                        "configs": test_jsonable(
-                            # pylint: disable=protected-access
-                            test_dict=selector_config.todict(),
-                            # pylint: enable=protected-access
-                            err_msg=get_err_msg["selector"](selector),
-                        ),
-                    },
-                }
-            )
-
-        # Serialize current states of pipeline
-        configs["states"].update(
-            {
-                "attribute": {
-                    attr: getattr(self, attr)
-                    for attr in (
-                        "_initialized",
-                        "_enable_profiling",
-                        "_check_type_consistency",
-                        "_do_init_type_check",
-                    )
-                    if hasattr(self, attr)
-                },
-                "resource": {},
-            }
-        )
-        if self.resource.contains("onto_specs_dict"):
-            configs["states"]["resource"].update(
-                {"onto_specs_dict": self.resource.get("onto_specs_dict")}
-            )
-        if self.resource.contains("merged_entry_tree"):
-            configs["states"]["resource"].update(
-                {
-                    "merged_entry_tree": self.resource.get(
-                        "merged_entry_tree"
-                    ).todict()
-                }
-            )
-
-        return configs
+        pass
 
     def save(self, path: str):
         r"""Store the pipeline as an IR(intermediate representation) in yaml.
@@ -498,8 +295,7 @@ class Pipeline(Generic[PackType]):
         Args:
             path: The file path to save configurations.
         """
-        with open(path, "w", encoding="utf-8") as f:
-            yaml.safe_dump(self._dump_to_config(), f)
+        pass
 
     def export(self, name: Optional[str] = None) -> Optional[str]:
         r"""Exports pipeline to FORTE_EXPORT_PATH.
@@ -530,22 +326,7 @@ class Pipeline(Generic[PackType]):
         Raises:
             ValueError: if export name is already taken.
         """
-        export_path: Optional[str] = os.environ.get("FORTE_EXPORT_PATH")
-        if export_path:
-            os.makedirs(export_path, exist_ok=True)
-
-            if name:
-                export_name = f"{name}.yml"
-            else:
-                suffix = str(uuid.uuid1())
-                export_name = f"pipeline-{suffix}.yml"
-
-            export_path = os.path.join(export_path, export_name)
-            if Path(export_path).exists():
-                raise ValueError(f"{export_path} already exists.")
-
-            self.save(export_path)
-        return export_path
+        pass
 
     def _remote_service_app(
         self, service_name: str = "", input_format: str = "string"
@@ -569,69 +350,7 @@ class Pipeline(Generic[PackType]):
         Raises:
             ImportError: An error occurred importing `fastapi` module.
         """
-        # TODO: Currently we only support the `process` function, but it can
-        # be extended by adding new interfaces that wrap up any Pipeline
-        # method. Refer to https://fastapi.tiangolo.com for more info.
-        try:
-            # pylint:disable=import-outside-toplevel
-            from fastapi import FastAPI
-
-            # pydantic should be installed as dependency of fastapi
-            from pydantic import BaseModel
-        except ImportError as e:
-            raise ImportError(
-                create_import_error_msg(
-                    "fastapi", "remote", "the pipeline service"
-                )
-            ) from e
-
-        app = FastAPI()
-        records: Optional[Dict[str, Set[str]]] = None
-
-        class RequestBody(BaseModel):
-            args: str = "[]"
-            kwargs: str = "{}"
-
-        # pylint: disable=unused-variable
-        @app.get("/")
-        def default_page():
-            return {
-                "status": "OK",
-                "service_name": service_name,
-                "input_format": input_format,
-                "pipeline": self._dump_to_config(),
-            }
-
-        @app.get("/records")
-        def get_records():
-            nonlocal records
-            if records is None:
-                # Collect records of each pipeline component for validation
-                records = {}
-                for component in [self._reader] + self.components:
-                    if hasattr(component, "record"):
-                        component.record(records)
-            return {"status": "OK", "records": records}
-
-        @app.get("/expectation")
-        def get_expectation():
-            expectation: Dict[str, Set[str]] = {}
-            if len(self.components) > 0 and hasattr(
-                self.components[0], "expected_types_and_attributes"
-            ):
-                expectation = self.components[0].expected_types_and_attributes()
-            return {"status": "OK", "expectation": expectation}
-
-        @app.post("/process")
-        def run_pipeline(body: RequestBody):
-            args = json.loads(body.args)
-            kwargs = json.loads(body.kwargs)
-            result = self.process(*args, **kwargs)
-            return {"status": "OK", "result": result.to_string()}
-
-        # pylint: enable=unused-variable
-
-        return app
+        pass
 
     def serve(
         self,
@@ -659,25 +378,7 @@ class Pipeline(Generic[PackType]):
         Raises:
             ImportError: An error occurred importing `uvicorn` module.
         """
-        if "uvicorn" not in sys.modules:
-            try:
-                import uvicorn  # pylint: disable=import-outside-toplevel
-            except ImportError as e:
-                raise ImportError(
-                    create_import_error_msg(
-                        "uvicorn", "remote", "the pipeline service"
-                    )
-                ) from e
-
-        self.initialize()
-        uvicorn.run(
-            self._remote_service_app(
-                service_name=service_name, input_format=input_format
-            ),
-            host=host,
-            port=port,
-            log_level="info",
-        )
+        pass
 
     def set_profiling(self, enable_profiling: bool = True):
         r"""Set profiling option.
@@ -835,9 +536,7 @@ class Pipeline(Generic[PackType]):
                 Pipeline().set_reader(your_reader()).add(your_processor())
 
         """
-        self._reader = reader
-        self._reader_config = reader.make_configs(config)
-        return self
+        pass
 
     @property
     def reader(self) -> BaseReader:
@@ -851,7 +550,7 @@ class Pipeline(Generic[PackType]):
         Returns: A list containing the components.
 
         """
-        return self._components
+        pass
 
     @property
     def ref_names(self) -> Dict[str, int]:
@@ -861,7 +560,7 @@ class Pipeline(Generic[PackType]):
         Returns: A dictionary containing the reference names.
 
         """
-        return self._ref_names
+        pass
 
     @property
     def component_configs(self) -> List[Optional[Config]]:
@@ -871,7 +570,7 @@ class Pipeline(Generic[PackType]):
         Returns: A list containing the components configs.
 
         """
-        return self._configs
+        pass
 
     def add(
         self,
@@ -975,7 +674,7 @@ class Pipeline(Generic[PackType]):
             pack: A key, value pair containing job.id -> gold_pack
                 mapping
         """
-        self._predict_to_gold.update(pack)
+        pass
 
     def process(self, *args, **kwargs) -> PackType:
         r"""Alias for :meth:`process_one`.
@@ -984,7 +683,7 @@ class Pipeline(Generic[PackType]):
             args: The positional arguments used to get the initial data.
             kwargs: The keyword arguments used to get the initial data.
         """
-        return self.process_one(*args, **kwargs)
+        pass
 
     def run(self, *args, **kwargs):
         r"""Run the whole pipeline and ignore all returned DataPack. This is
@@ -999,12 +698,7 @@ class Pipeline(Generic[PackType]):
             args: The positional arguments used to get the initial data.
             kwargs: The keyword arguments used to get the initial data.
         """
-        self.initialize()
-        for _ in self.process_dataset(*args, **kwargs):
-            # Process the whole dataset ignoring the return values.
-            # This essentially expect the processors have side effects.
-            pass
-        self.finish()
+        pass
 
     def process_one(self, *args, **kwargs) -> PackType:
         r"""Process one single data pack. This is done by only reading and
@@ -1019,92 +713,32 @@ class Pipeline(Generic[PackType]):
                 :attr:`_reader` is a file reader, this can point to the file
                 path.
         """
-        if not self._initialized:
-            raise ProcessFlowException(
-                "Please call initialize before running the pipeline"
-            )
-
-        first_pack = []
-
-        for p in self._reader.iter(*args, **kwargs):
-            first_pack.append(p)
-            break
-
-        if len(first_pack) == 1:
-            results = list(self._process_packs(iter(first_pack)))
-            return results[0]
-        else:
-            raise ValueError("Input data source contains no packs.")
+        pass
 
     def process_dataset(self, *args, **kwargs) -> Iterator[PackType]:
         r"""Process the documents in the data source(s) and return an
         iterator or list of DataPacks. The arguments are directly passed
         to the reader to take data from the source.
         """
-        if not self._initialized:
-            raise ProcessFlowException(
-                "Please call initialize before running the pipeline"
-            )
-
-        data_iter = self._reader.iter(*args, **kwargs)
-        return self._process_packs(data_iter)
+        pass
 
     def finish(self):
         """
         Call the finish method of all pipeline component. This need to be called
         explicitly to release all resources.
         """
-
-        # Report time profiling of readers and processors
-        if self._enable_profiling:
-            out_header: str = "Pipeline Time Profile\n"
-            out_reader: str = (
-                f"- Reader: {self.reader.component_name}, "
-                + f"{self.reader.time_profile} s\n"
-            )
-            out_processor: str = "\n".join(
-                [
-                    f"- Component [{i}]: {self.components[i].name}, {t} s"
-                    for i, t in enumerate(self._profiler)
-                ]
-            )
-            logger.info("%s%s%s", out_header, out_reader, out_processor)
-
-        self.reader.finish(self.resource)
-        for p in self.components:
-            p.finish(self.resource)
-        self._initialized = False
+        pass
 
     def __update_stream_job_status(self):
-        q_index = self._proc_mgr.current_queue_index
-        u_index = self._proc_mgr.unprocessed_queue_indices[q_index]
-        current_queue = self._proc_mgr.current_queue
-
-        for job_i in itertools.islice(current_queue, 0, u_index + 1):
-            if job_i.status == ProcessJobStatus.UNPROCESSED:
-                job_i.set_status(ProcessJobStatus.PROCESSED)
+        pass
 
     def __update_batch_job_status(self, component: BaseBatchProcessor):
         # update the status of the jobs. The jobs which were removed from
         # data_pack_pool will have status "PROCESSED" else they are "QUEUED"
-        q_index = self._proc_mgr.current_queue_index
-        u_index = self._proc_mgr.unprocessed_queue_indices[q_index]
-        current_queue = self._proc_mgr.current_queue
-
-        data_pool_length = len(component.batcher.data_pack_pool)
-
-        for i, job_i in enumerate(
-            itertools.islice(current_queue, 0, u_index + 1)
-        ):
-            if i <= u_index - data_pool_length:
-                job_i.set_status(ProcessJobStatus.PROCESSED)
-            else:
-                job_i.set_status(ProcessJobStatus.QUEUED)
+        pass
 
     def __flush_batch_job_status(self):
-        current_queue = self._proc_mgr.current_queue
-        for job in current_queue:
-            job.set_status(ProcessJobStatus.PROCESSED)
+        pass
 
     def _process_with_component(
         self,
@@ -1112,34 +746,7 @@ class Pipeline(Generic[PackType]):
         component: PipelineComponent,
         raw_job: ProcessJob,
     ):
-        for pack in selector.select(raw_job.pack):
-            # First, perform the component action on the pack
-            try:
-                if isinstance(component, Caster):
-                    # Replacing the job pack with the casted version.
-                    raw_job.alter_pack(component.cast(pack))
-                elif isinstance(component, BaseBatchProcessor):
-                    pack.set_control_component(component.name)
-                    component.process(pack)
-                elif isinstance(component, Evaluator):
-                    pack.set_control_component(component.name)
-                    component.consume_next(
-                        pack, self._predict_to_gold[raw_job.id]
-                    )
-                elif isinstance(component, BaseProcessor):
-                    # Should be BasePackProcessor:
-                    # All other processor are considered to be
-                    # streaming processor like this.
-                    pack.set_control_component(component.name)
-                    component.process(pack)
-                # After the component action, make sure the entry is
-                # added into the index.
-                pack.add_all_remaining_entries()
-            except ValueError as e:
-                logger.error(e, exc_info=True)
-                raise ProcessExecutionException(
-                    f"Exception occurred when running " f"{component.name}"
-                ) from e
+        pass
 
     def _process_packs(
         self, data_iter: Iterator[PackType]
@@ -1153,307 +760,7 @@ class Pipeline(Generic[PackType]):
         Returns:
             Yields packs that are processed by the pipeline.
         """
-
-        # pylint: disable=line-too-long
-
-        # Here is the logic for the execution of the pipeline.
-
-        # The basic idea is to yield a pack as soon as it gets processed by all
-        # the processors instead of waiting for later jobs to get processed.
-
-        # 1) A job can be in three status
-        #  - UNPROCESSED
-        #  - QUEUED
-        #  - PROCESSED
-        #
-        # 2) Each processor maintains a queue to hold the jobs to be executed
-        # next.
-        #
-        # 3) In case of a BatchProcessor, a job enters into QUEUED status if the
-        # batch is not full according to the batcher of that processor.
-        # In that case, the pipeline requests for additional jobs from the
-        # reader and starts the execution loop from the beginning.
-        #
-        # 4) At any point, while moving to the next processor, the pipeline
-        # ensures that all jobs are either in QUEUED or PROCESSED status. If
-        # they are PROCESSED, they will be moved to the next queue. This design
-        # ensures that at any point, while processing the job at processor `i`,
-        # all the jobs in the previous queues are in QUEUED status. So whenever
-        # a new job is needed, the pipeline can directly request it from the
-        # reader instead of looking at previous queues for UNPROCESSED jobs.
-        #
-        # 5) When a processor receives a poison pack, it flushes all the
-        # remaining batches in its memory (this actually has no effect in
-        # PackProcessors) and moves the jobs including the poison pack to the
-        # next queue. If there is no next processor, the packs are yield.
-        #
-        # 6) The loop terminates when the last queue contains only a poison pack
-        #
-        # Here is the sample pipeline and its execution
-        #
-        # Assume 1 pack corresponds to a batch of size 1
-        #
-        # After 1st step (iteration), reading from the reader,
-        #
-        #            batch_size = 2                               batch_size = 2
-        #  Reader -> B1 (BatchProcessor) -> P1 (PackProcessor) -> B2(BatchProcessor)
-        #
-        #          |___________|
-        #          |___________|
-        #          |___________|
-        #          |___________|
-        #          |_J1:QUEUED_|
-        #
-        # B1 needs another pack to process job J1
-        #
-        # After 2nd step (iteration),
-        #
-        #           batch_size = 2                               batch_size = 2
-        # Reader -> B1 (BatchProcessor) -> P1 (PackProcessor) -> B2(BatchProcessor)
-        #
-        #          |___________|       |_______________|
-        #          |___________|       |_______________|
-        #          |___________|       |_______________|
-        #          |___________|       |_J2:UNPROCESSED_|
-        #          |___________|       |_J1:UNPROCESSED_|
-        #
-        # B1 processes both the packs, the jobs are moved to the next queue.
-        #
-        # After 3rd step (iteration),
-        #
-        #           batch_size = 2                               batch_size = 2
-        # Reader -> B1 (BatchProcessor) -> P1 (PackProcessor) -> B2(BatchProcessor)
-        #
-        #          |___________|       |_______________|     |_______________|
-        #          |___________|       |_______________|     |_______________|
-        #          |___________|       |_______________|     |_______________|
-        #          |___________|       |_______________|     |_______________|
-        #          |___________|       |_J2:UNPROCESSED_|     |_J1:UNPROCESSED_|
-        #
-        # P1 processes the first job. However, there exists one UNPROCESSED job
-        # J2 in the queue. Pipeline first processes this job before moving to the
-        # next processor
-        #
-        # After 4th step (iteration),
-        #
-        #           batch_size = 2                               batch_size = 2
-        # Reader -> B1 (BatchProcessor) -> P1 (PackProcessor) -> B2(BatchProcessor)
-        #
-        #        |___________|       |_______________|     |_______________|
-        #        |___________|       |_______________|     |_______________|
-        #        |___________|       |_______________|     |_______________|
-        #        |___________|       |_______________|     |_J2:UNPROCESSED_|
-        #        |___________|       |_______________|     |_J1:UNPROCESSED_|
-        #
-        #
-        # After 5th step (iteration),
-        #
-        #           batch_size = 2                               batch_size = 2
-        # Reader -> B1 (BatchProcessor) -> P1 (PackProcessor) -> B2(BatchProcessor)
-        #
-        #        |___________|       |_______________|     |_______________|
-        #        |___________|       |_______________|     |_______________|
-        #        |___________|       |_______________|     |_______________|    --> Yield J1.pack and J2.pack
-        #        |___________|       |_______________|     |_______________|
-        #        |___________|       |_______________|     |_______________|
-
-        if not self._initialized:
-            raise ProcessFlowException(
-                "Please call initialize before running the pipeline"
-            )
-
-        buffer = ProcessBuffer(self, data_iter)
-
-        if len(self.components) == 0:
-            yield from data_iter
-            # Write return here instead of using if..else to reduce indent.
-            return
-
-        while not self._proc_mgr.exhausted():
-            # Take the raw job from the buffer, the job status now should
-            # be UNPROCESSED.
-            raw_job: ProcessJob = next(buffer)
-
-            component_index = self._proc_mgr.current_processor_index
-            component = self.components[component_index]
-            selector: Selector = self._selectors[component_index]
-            current_queue_index = self._proc_mgr.current_queue_index
-            current_queue: Deque[ProcessJob] = self._proc_mgr.current_queue
-            pipeline_length = self._proc_mgr.pipeline_length
-            unprocessed_queue_indices = self._proc_mgr.unprocessed_queue_indices
-            processed_queue_indices = self._proc_mgr.processed_queue_indices
-            next_queue_index = current_queue_index + 1
-            should_yield = next_queue_index >= pipeline_length
-
-            if not raw_job.is_poison:
-                # Start timer
-                if self._enable_profiling:
-                    start_time: float = time()
-
-                self._process_with_component(selector, component, raw_job)
-
-                # Stop timer and add to time profiler
-                if self._enable_profiling:
-                    self._profiler[component_index] += time() - start_time
-
-                # Then, based on component type, handle the queue.
-                if isinstance(component, BaseBatchProcessor):
-                    self.__update_batch_job_status(component)
-                    index = unprocessed_queue_indices[current_queue_index]
-
-                    # Check status of all the jobs up to "index".
-                    for i, job_i in enumerate(
-                        itertools.islice(current_queue, 0, index + 1)
-                    ):
-                        if job_i.status == ProcessJobStatus.PROCESSED:
-                            processed_queue_indices[current_queue_index] = i
-
-                    # There are UNPROCESSED jobs in the queue.
-                    if index < len(current_queue) - 1:
-                        unprocessed_queue_indices[current_queue_index] += 1
-                    elif processed_queue_indices[current_queue_index] == -1:
-                        # Fetch more data from the reader to process the
-                        # first job.
-                        unprocessed_queue_indices[current_queue_index] = len(
-                            current_queue
-                        )
-                        self._proc_mgr.current_processor_index = 0
-                        self._proc_mgr.current_queue_index = -1
-                    else:
-                        processed_queue_index = processed_queue_indices[
-                            current_queue_index
-                        ]
-                        # Move or yield the pack.
-                        c_queue = list(current_queue)
-                        for job_i in c_queue[: processed_queue_index + 1]:
-                            if job_i.status == ProcessJobStatus.PROCESSED:
-                                if should_yield:
-                                    if job_i.id in self._predict_to_gold:
-                                        self._predict_to_gold.pop(job_i.id)
-                                    # TODO: I don't know why these are
-                                    #  marked as incompatible type by mypy.
-                                    #  the same happens 3 times on every yield.
-                                    #  It is observed that the pack returned
-                                    #  from the `ProcessJob` is considered to
-                                    #  be different from `PackType`.
-                                    yield job_i.pack  # type: ignore
-                                else:
-                                    self._proc_mgr.add_to_queue(
-                                        queue_index=next_queue_index, job=job_i
-                                    )
-                            else:
-                                raise ProcessFlowException(
-                                    f"The job status should be "
-                                    f"{ProcessJobStatus.PROCESSED} "
-                                    f"at this point."
-                                )
-                            current_queue.popleft()
-
-                        # Set the UNPROCESSED and PROCESSED indices.
-                        unprocessed_queue_indices[current_queue_index] = len(
-                            current_queue
-                        )
-
-                        processed_queue_indices[current_queue_index] = -1
-
-                        if should_yield:
-                            self._proc_mgr.current_processor_index = 0
-                            self._proc_mgr.current_queue_index = -1
-                        else:
-                            self._proc_mgr.current_processor_index = (
-                                next_queue_index
-                            )
-                            self._proc_mgr.current_queue_index = (
-                                next_queue_index
-                            )
-                # Besides Batch Processors, the other component type only
-                # deal with one pack at a time, these include: PackProcessor
-                # Evaluator, Caster.
-                # - Move them to the next queue
-                else:
-                    self.__update_stream_job_status()
-                    index = unprocessed_queue_indices[current_queue_index]
-
-                    # there are UNPROCESSED jobs in the queue
-                    if index < len(current_queue) - 1:
-                        unprocessed_queue_indices[current_queue_index] += 1
-                    else:
-                        # current_queue is modified in this array
-                        for job_i in list(current_queue):
-                            if job_i.status == ProcessJobStatus.PROCESSED:
-                                if should_yield:
-                                    if job_i.id in self._predict_to_gold:
-                                        self._predict_to_gold.pop(job_i.id)
-                                    yield job_i.pack  # type: ignore
-                                else:
-                                    self._proc_mgr.add_to_queue(
-                                        queue_index=next_queue_index, job=job_i
-                                    )
-                                current_queue.popleft()
-                            else:
-                                raise ProcessFlowException(
-                                    f"The job status should be "
-                                    f"{ProcessJobStatus.PROCESSED} "
-                                    f"at this point."
-                                )
-
-                        # set the UNPROCESSED index
-                        # we do not use "processed_queue_indices" as the
-                        # jobs get PROCESSED whenever they are passed
-                        # into a PackProcessor
-                        unprocessed_queue_indices[current_queue_index] = len(
-                            current_queue
-                        )
-
-                        # update the current queue and processor only
-                        # when all the jobs are processed in the current
-                        # queue
-                        if should_yield:
-                            self._proc_mgr.current_processor_index = 0
-                            self._proc_mgr.current_queue_index = -1
-
-                        else:
-                            self._proc_mgr.current_processor_index = (
-                                next_queue_index
-                            )
-                            self._proc_mgr.current_queue_index = (
-                                next_queue_index
-                            )
-            else:
-                component.flush()
-                self.__flush_batch_job_status()
-
-                # current queue is modified in the loop
-                for job in list(current_queue):
-                    if (
-                        job.status != ProcessJobStatus.PROCESSED
-                        and not job.is_poison
-                    ):
-                        raise ValueError(
-                            "Job is neither PROCESSED nor is "
-                            "a poison. Something went wrong "
-                            "during execution."
-                        )
-
-                    if not job.is_poison and should_yield:
-                        if job.id in self._predict_to_gold:
-                            self._predict_to_gold.pop(job.id)
-                        yield job.pack  # type: ignore
-
-                    elif not should_yield:
-                        self._proc_mgr.add_to_queue(
-                            queue_index=next_queue_index, job=job
-                        )
-
-                    if not job.is_poison:
-                        current_queue.popleft()
-
-                if not should_yield:
-                    # set next processor and queue as current
-                    self._proc_mgr.current_processor_index = next_queue_index
-                    self._proc_mgr.current_queue_index = next_queue_index
-
-        self._proc_mgr.reset()
+        pass
 
     def evaluate(self) -> Iterator[Tuple[str, Any]]:
         """
@@ -1465,10 +772,7 @@ class Pipeline(Generic[PackType]):
             is the output of the evaluator (see
             :func:`~forte.evaluation.base.base_evaluator.Evaluator.get_result`).
         """
-        for i in self.evaluator_indices:
-            p = self.components[i]
-            assert isinstance(p, Evaluator)
-            yield p.name, p.get_result()
+        pass
 
     def get_component(self, ref_name: str) -> PipelineComponent[Any]:
         """
@@ -1477,8 +781,7 @@ class Pipeline(Generic[PackType]):
         Args:
             ref_name: the reference name of a component
         """
-        p = self.components[self.ref_names[ref_name]]
-        return p
+        pass
 
 
 def serve(
@@ -1507,11 +810,4 @@ def serve(
             validated against the expected input format set by user.
             Default to `"string"`.
     """
-    pipeline: Pipeline = Pipeline()
-    pipeline.init_from_config_path(pl_config_path)
-    pipeline.serve(
-        host=host,
-        port=port,
-        service_name=service_name,
-        input_format=input_format,
-    )
+    pass

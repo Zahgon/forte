@@ -97,7 +97,7 @@ class PipelineComponent(Generic[PackType], Configurable):
 
     @property
     def is_initialized(self) -> bool:
-        return self.__is_initialized
+        pass
 
     def add_entry(self, pack: BasePack, entry: Entry):
         """
@@ -116,7 +116,7 @@ class PipelineComponent(Generic[PackType], Configurable):
 
     @property
     def name(self):
-        return get_full_module_name(self)
+        pass
 
     def flush(self):
         r"""Indicate that there will be no more packs to be passed in, handle
@@ -133,7 +133,7 @@ class PipelineComponent(Generic[PackType], Configurable):
         Args:
             resource: A global resource registry.
         """
-        self.__is_initialized = False
+        pass
 
     @classmethod
     def default_configs(cls):

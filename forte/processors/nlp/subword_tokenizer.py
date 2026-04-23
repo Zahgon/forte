@@ -64,31 +64,7 @@ class SubwordTokenizer(PackProcessor):
         self.__do_lower_case = self.configs.tokenizer_configs.do_lower_case
 
     def _process(self, input_pack: DataPack):
-        assert self.tokenizer is not None
-        assert self.aligner is not None
-
-        if self.configs.token_source is not None:
-            # Use provided token source.
-            token: Annotation
-            for token in input_pack.get(self.configs.token_source):
-                assert isinstance(token, Annotation)
-                self.__add_subwords(
-                    input_pack,
-                    token.text  # type: ignore
-                    if self.__do_lower_case
-                    else token.text,  # type: ignore
-                    token.begin,  # type: ignore
-                )
-        elif self.configs.segment_unit is not None:
-            # If token source not provide, try to use provided segments.
-            segment: Annotation
-            for segment in input_pack.get(self.configs.segment_unit):
-                self._segment(
-                    input_pack, segment.text, segment.begin  # type: ignore
-                )
-        else:
-            # Use the whole data pack, maybe less efficient in some cases.
-            self._segment(input_pack, input_pack.text, 0)
+        pass
 
     def _word_tokenization(
         self, text: str
@@ -110,45 +86,13 @@ class SubwordTokenizer(PackProcessor):
             A iterator of tokenization result in the form of triplets of
             (word, (begin, end)).
         """
-        basic_tokens: List[str] = self.tokenizer.basic_tokenizer.tokenize(
-            text, never_split=self.tokenizer.all_special_tokens
-        )
-        token_spans = self.aligner.align_with_segments(text, basic_tokens)
-
-        for t, span in zip(basic_tokens, token_spans):
-            if span is not None:
-                yield t, span
+        pass
 
     def _segment(self, pack: DataPack, text: str, segment_offset: int):
-        if self.tokenizer.do_basic_tokenize:
-            for token, (token_begin, _) in self._word_tokenization(text):
-                assert token is not None
-                self.__add_subwords(pack, text, token_begin + segment_offset)
-        else:
-            self.__add_subwords(pack, text, segment_offset)
+        pass
 
     def __add_subwords(self, pack: DataPack, text: str, text_offset: int):
-        if self.__do_lower_case:
-            lower_text = text.lower()
-            # See this https://bugs.python.org/issue17252 to understand why this
-            # is checked here. tl;dr sometimes lower casing special unicode
-            # string will result in a change of length due to unicode NFD.
-            if len(lower_text) == len(text):
-                text = text.lower()
-
-        for (
-            subword,
-            begin,
-            end,
-        ) in self.tokenizer.wordpiece_tokenizer.tokenize_with_span(text):
-            subword_token = Subword(
-                pack, begin + text_offset, end + text_offset
-            )
-            if subword == self.tokenizer.wordpiece_tokenizer.unk_token:
-                subword_token.is_unk = True
-            subword_token.is_first_segment = not subword.startswith("##")
-            # pylint: disable=protected-access
-            subword_token.vocab_id = self.tokenizer._map_token_to_id(subword)
+        pass
 
     def record(self, record_meta: Dict[str, Set[str]]):
         r"""Method to add output type record of current processor

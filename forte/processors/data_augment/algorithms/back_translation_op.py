@@ -67,29 +67,7 @@ class BackTranslationOp(SingleAnnotationAugmentOp):
         )
 
     def _validate_configs(self, configs):
-        prob = configs["prob"]
-        if not prob or prob < 0 or prob > 1:
-            raise ValueError("The prob should be a float between 0 and 1!")
-
-        src_lang = configs["src_language"]
-        if not src_lang or len(src_lang) == 0:
-            raise ValueError("Please provide a valid source language!")
-
-        tgt_lang = configs["tgt_language"]
-        if not tgt_lang or len(tgt_lang) == 0:
-            raise ValueError("Please provide a valid target language!")
-
-        model_to = configs["model_to"]
-        if not model_to or len(model_to) == 0:
-            raise ValueError("Please provide a valid to-model!")
-
-        model_back = configs["model_back"]
-        if not model_back or len(model_back) == 0:
-            raise ValueError("Please provide a valid back-model!")
-
-        device = configs["device"]
-        if device not in ("cpu", "cuda"):
-            raise ValueError("The device must be 'cpu' or 'cuda'!")
+        pass
 
     def single_annotation_augment(
         self, input_anno: Annotation
@@ -106,11 +84,7 @@ class BackTranslationOp(SingleAnnotationAugmentOp):
             whether the replacement happens, and the second element is the
             replaced string.
         """
-        # If the replacement does not happen, return False.
-        if random.random() > self.configs["prob"]:
-            return False, input_anno.text
-        intermediate_text: str = self.model_to.translate(input_anno.text)
-        return True, self.model_back.translate(intermediate_text)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

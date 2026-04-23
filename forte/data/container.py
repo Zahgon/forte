@@ -98,7 +98,7 @@ class EntryContainer(Generic[E, L, G]):
         raise NotImplementedError
 
     def get_all_creator(self) -> Iterator[str]:
-        yield from self._creation_records.keys()
+        pass
 
 
 ContainerType = TypeVar("ContainerType", bound=EntryContainer)

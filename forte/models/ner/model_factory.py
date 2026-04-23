@@ -104,15 +104,7 @@ class BiRecurrentConvCRF(nn.Module):
         self.reset_parameters()
 
     def reset_parameters(self):
-        if self.initializer is None:
-            return
-
-        for name, parameter in self.named_parameters():
-            if name.find("embedder") == -1 and name.find("crf") == -1:
-                if parameter.dim() == 1:
-                    nn.init.constant_(parameter, 0.0)
-                else:
-                    self.initializer(parameter)
+        pass
 
     def forward(self, input_word, input_char, target=None, mask=None, hx=None):
         """

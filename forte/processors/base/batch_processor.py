@@ -85,9 +85,7 @@ class BaseBatchProcessor(BaseProcessor[PackType], ABC):
 
     @property
     def batcher(self) -> ProcessingBatcher:
-        if self._batcher is None:
-            self._batcher = self.define_batcher()
-        return self._batcher
+        pass
 
     def _process(self, input_pack: PackType):
         r"""In batch processors, all data are processed in batches. This
@@ -102,11 +100,7 @@ class BaseBatchProcessor(BaseProcessor[PackType], ABC):
         Args:
             input_pack: The next input pack to be fed in.
         """
-        if self.use_coverage_index:
-            self._prepare_coverage_index(input_pack)
-
-        for packs, instances, batch in self.batcher.get_batch(input_pack):
-            self._process_batch(packs, instances, batch)
+        pass
 
     def flush(self):
         for packs, instances, batch in self.batcher.flush():
@@ -378,16 +372,13 @@ class Predictor(PackingBatchProcessor[PackType]):
         Returns:
             None
         """
-        extractor_utils.add_extractor(
-            self._request, name, extractor, is_input, converter
-        )
+        pass
 
     def set_feature_requests(self, request: Dict):
-        self._request = request
-        self._request_ready = True
+        pass
 
     def deactivate_request(self):
-        self._request_ready = False
+        pass
 
     @classmethod
     def define_batcher(cls) -> ProcessingBatcher:

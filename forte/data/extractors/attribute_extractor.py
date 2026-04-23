@@ -170,26 +170,7 @@ class AttributeExtractor(BaseExtractor):
             context, they will be converted to the representation based on
             the vocabulary configuration.
         """
-        if self.config is None:
-            raise ProcessorConfigError(
-                "Configuration for the extractor not found."
-            )
-
-        data = []
-
-        instance: Annotation
-        for instance in pack.get(self.config.entry_type, context):
-            value = self._get_attribute(instance, self.config.attribute)
-            rep = self.element2repr(value) if self.vocab else value
-            data.append(rep)
-
-        meta_data = {
-            "need_pad": self.config.need_pad,
-            "pad_value": self.get_pad_value(),
-            "dim": 1,
-            "dtype": int if self.vocab else Any,
-        }
-        return Feature(data=data, metadata=meta_data, vocab=self.vocab)
+        pass
 
     def pre_evaluation_action(
         self, pack: DataPack, context: Optional[Annotation]

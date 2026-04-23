@@ -169,16 +169,11 @@ class BaseTrainer:
         :class:`~forte.train_preprocessor.TrainPreprocessor`. The Trainer will
         internally create an instance of this class to do the actual training.
         """
-        if not self._initialized:
-            raise ValueError(
-                "initialize should be called to build train preprocessor."
-            )
-        return self._tp
+        pass
 
     def run(self):
         r"""The entry point for starting a training process."""
-        self.initialize()
-        self.train()
+        pass
 
     @abstractmethod
     def create_tp_config(self) -> Dict:
@@ -225,22 +220,4 @@ class BaseTrainer:
         training state is enough for predicting usage. But users can also
         overwrite this method to achieve special purpose.
         """
-
-        # Check arg type. Default behavior only supports str as args[0] which
-        # is considered as a disk file path.
-        if not isinstance(args[0], str):
-            raise ValueError(
-                f"Do not support input args: {args} and kwargs: {kwargs}"
-            )
-
-        file_path = args[0]
-
-        if not isinstance(self.train_preprocessor, TrainPreprocessor):
-            raise ValueError(
-                f"Invalid TrainPreprocessor type: {self.train_preprocessor}"
-            )
-
-        request: Dict = self.train_preprocessor.request
-
-        with open(file_path, "wb") as f:
-            pickle.dump(request, f)
+        pass

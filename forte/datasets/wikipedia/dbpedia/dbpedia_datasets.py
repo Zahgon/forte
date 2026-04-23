@@ -340,25 +340,7 @@ class WikiArticleWriter(PackWriter):
         self._csv_writer = csv.writer(self._output_index_file, delimiter="\t")
 
     def sub_output_path(self, pack: DataPack) -> Optional[str]:
-        if self.__use_existing_index:
-            if pack.pack_name in self._article_index:
-                # Since datasets are built separated, there might be cases
-                # where the article referred later is not in the original
-                # parsed dataset, so we need to check if they exist.
-
-                # We could replace the suffix based on writing config.
-                return (
-                    self._article_index[pack.pack_name].split(".")[0]
-                    + self._suffix
-                )
-            else:
-                return None
-        else:
-            # Organize the data by IO ordering instead.
-            sub_dir = str(int(self.article_count / 2000)).zfill(5)
-            pid = pack.get_single(WikiPage).page_id  # type: ignore
-            doc_name = f"doc_{self.article_count}" if pid is None else pid
-            return os.path.join(sub_dir, doc_name) + self._suffix
+        pass
 
     def _process(self, input_pack: DataPack):
         """
@@ -372,22 +354,10 @@ class WikiArticleWriter(PackWriter):
 
         Returns:
         """
-        super()._process(input_pack)
-
-        # Write the output index files.
-        out_path = self.sub_output_path(input_pack)
-        self._csv_writer.writerow([input_pack.pack_name, out_path])
-
-        self.article_count += 1
-        if self.article_count % 1000 == 0:
-            logging.info(
-                "Written %s to %s", self.article_count, self.configs.output_dir
-            )
+        pass
 
     def finish(self, _: Resources):
-        if self.configs.use_input_index and self.configs.input_index_file:
-            self._input_index_file.close()
-        self._output_index_file.close()
+        pass
 
     @classmethod
     def default_configs(cls):

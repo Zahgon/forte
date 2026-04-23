@@ -40,20 +40,7 @@ class SearchProcessor(MultiPackProcessor):
         self.k = self.configs.k or 5
 
     def _process(self, input_pack: MultiPack):
-        query_pack = input_pack.get_pack(self.configs.query_pack_name)
-        first_query = list(query_pack.get(Query))[0]
-        results = self.index.search(first_query.value, self.k)
-        documents = [r[1] for result in results for r in result]
-
-        packs = {}
-        for i, doc in enumerate(documents):
-            pack = input_pack.add_pack()
-            pack.set_text(doc)
-
-            Document(pack, 0, len(doc))
-            packs[self.configs.response_pack_name_prefix + f"_{i}"] = pack
-
-        input_pack.update_pack(packs)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

@@ -108,29 +108,4 @@ class SubwordExtractor(BaseExtractor):
         Returns:
             Feature: a feature that contains the extracted data.
         """
-        if self.config is None:
-            raise ProcessorConfigError(
-                "Configuration for the extractor not found."
-            )
-
-        data = []
-
-        subword: Annotation
-        for subword in pack.get(self.config.subword_class, context):
-            text = subword.text  # type: ignore
-            if not subword.is_first_segment:  # type: ignore
-                text = "##" + text
-            data.append(self.element2repr(text))
-
-        data = (
-            [self.element2repr("[CLS]")] + data + [self.element2repr("[SEP]")]
-        )
-
-        meta_data = {
-            "need_pad": self.vocab.use_pad,  # type: ignore
-            "pad_value": self.get_pad_value(),
-            "dim": 1,
-            "dtype": int,
-        }
-
-        return Feature(data=data, metadata=meta_data, vocab=self.vocab)
+        pass

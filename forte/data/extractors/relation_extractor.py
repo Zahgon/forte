@@ -147,45 +147,7 @@ class LinkExtractor(BaseExtractor):
         Returns:
 
         """
-        if self.config is None:
-            raise ProcessorConfigError(
-                "Configuration for the extractor not found."
-            )
-
-        index_annotations: List[Annotation] = list(
-            pack.get(self.config.index_annotation, context)
-        )
-
-        parent_nodes: List[Annotation] = []
-        child_nodes: List[Annotation] = []
-        relation_atts = []
-
-        r: Link
-        for r in pack.get(self.config.entry_type, context):
-            parent_nodes.append(r.get_parent())  # type: ignore
-            child_nodes.append(r.get_child())  # type: ignore
-
-            raw_att = getattr(r, self.config.attribute)
-            relation_atts.append(
-                self.element2repr(raw_att) if self.vocab else raw_att
-            )
-
-        parent_unit_span = []
-        child_unit_span = []
-
-        for p, c in zip(parent_nodes, child_nodes):
-            parent_unit_span.append(get_index(pack, index_annotations, p))
-            child_unit_span.append(get_index(pack, index_annotations, c))
-
-        meta_data = {
-            "parent_unit_span": parent_unit_span,
-            "child_unit_span": child_unit_span,
-            "pad_value": self.get_pad_value(),
-            "dim": 1,
-            "dtype": int if self.vocab else str,
-        }
-
-        return Feature(data=relation_atts, metadata=meta_data, vocab=self.vocab)
+        pass
 
     def add_to_pack(
         self,

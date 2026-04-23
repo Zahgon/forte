@@ -91,41 +91,7 @@ class MicrosoftBingTranslator(MultiPackProcessor):
             self.out_pack_name = configs.out_pack_name
 
     def _process(self, input_pack: MultiPack):
-        try:
-            import requests  # pylint: disable=import-outside-toplevel
-        except ImportError as e:
-            raise ImportError(
-                create_import_error_msg(
-                    "requests", "data_aug", "data augment support"
-                )
-            ) from e
-        query = input_pack.get_pack(self.in_pack_name).text
-        params = "?" + urlencode(
-            {
-                "api-version": "3.0",
-                "from": self.src_language,
-                "to": [self.target_language],
-            },
-            doseq=True,
-        )
-        microsoft_constructed_url = self.microsoft_translate_url + params
-
-        response = requests.post(
-            microsoft_constructed_url,
-            headers=self.microsoft_headers,
-            json=[{"text": query}],
-            timeout=30,
-        )
-
-        if response.status_code != 200:
-            raise RuntimeError(response.json()["error"]["message"])
-
-        text = response.json()[0]["translations"][0]["text"]
-        pack: DataPack = input_pack.add_pack(self.out_pack_name)
-        pack.set_text(text=text)
-
-        Document(pack, 0, len(text))
-        Utterance(pack, 0, len(text))
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:
@@ -157,33 +123,7 @@ class MachineTranslationProcessor(PackProcessor):
             os.mkdir(self.configs.output_folder)
 
     def _process(self, input_pack: DataPack):
-        file_name: str = os.path.join(
-            self.configs.output_folder, os.path.basename(input_pack.pack_name)
-        )
-
-        # en2de machine translation
-        inputs = self.tokenizer(
-            [
-                self.task_prefix + sentence
-                for sentence in input_pack.text.split("\n")
-            ],
-            return_tensors="pt",
-            padding=True,
-        )
-
-        output_sequences = self.model.generate(
-            input_ids=inputs["input_ids"],
-            attention_mask=inputs["attention_mask"],
-            do_sample=False,
-        )
-
-        outputs = self.tokenizer.batch_decode(
-            output_sequences, skip_special_tokens=True
-        )
-
-        # Write output to the specified file
-        with open(file=file_name, mode="w", encoding="utf-8") as f:
-            f.write("\n".join(outputs))
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict:

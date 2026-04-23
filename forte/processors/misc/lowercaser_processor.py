@@ -24,31 +24,7 @@ __all__ = [
 
 class LowerCaserProcessor(PackProcessor):
     def _process(self, input_pack: DataPack):
-        text = input_pack.text
-        for src, tgt in self.configs.custom_substitutions:
-            text = text.replace(src, tgt)
-
-        lower_text = text.lower()
-        if len(lower_text) == len(text):
-            input_pack.set_text(lower_text.lower())
-        else:
-            error_char = ""
-            for c in text:
-                if not c.lower().upper() == c:
-                    error_char = c
-                    break
-
-            logging.error(
-                "Some characters cannot be converted to lower case without "
-                "changing length in pack [%s] will "
-                "result in a change of text length, which will cause "
-                "problems in the data pack system. The text of this pack "
-                "will remain unchanged. One way to solve this is to provide "
-                "values from the 'custom_substitutions'. The first "
-                "problematic character is [%s].",
-                input_pack.pack_id,
-                error_char,
-            )
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

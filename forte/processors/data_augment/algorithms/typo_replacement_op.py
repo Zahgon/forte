@@ -68,11 +68,7 @@ class UniformTypoGenerator:
                 self.data = json.load(json_file)
 
     def generate(self, word: str) -> str:
-        if word in self.data.keys():
-            result: str = random.choice(self.data[word])
-            return result
-        else:
-            return word
+        pass
 
 
 class TypoReplacementOp(SingleAnnotationAugmentOp):
@@ -111,11 +107,7 @@ class TypoReplacementOp(SingleAnnotationAugmentOp):
             whether the replacement happens, and the second element is the
             replaced string.
         """
-        # If the replacement does not happen, return False.
-        if random.random() > self.configs.prob:
-            return False, input_anno.text
-        word: str = self.typo_generator.generate(input_anno.text)
-        return True, word
+        pass
 
     @classmethod
     def default_configs(cls):

@@ -77,30 +77,13 @@ class Feature:
         self._validate_input()
 
     def _validate_metadata(self):
-        necessary_fields = ["dim", "dtype"]
-        for field in necessary_fields:
-            if field not in self._meta_data:
-                raise ValidationError(f"Field not found in metadata: {field}")
-
-        if self.need_pad and "pad_value" not in self._meta_data:
-            raise ValidationError("need_pad is True but no pad_value is given")
+        pass
 
     def _validate_input(self):
         """
         Validate input parameters based on some pre-conditions.
         """
-        if self.leaf_feature and self._data is None:
-            raise ValidationError("Leaf feature should contain actual data.")
-        if not self.leaf_feature and self._data:
-            raise ValidationError(
-                "Non-leaf feature should not contain actual data."
-            )
-        if not self.leaf_feature and not self._sub_features:
-            raise ValidationError(
-                "Non-leaf feature should contain sub features."
-            )
-        if self._dim < 1:
-            raise ValidationError("The `dim` in meta should be at least 1.")
+        pass
 
     def _parse_sub_features(self, data):
         """
@@ -112,20 +95,7 @@ class Feature:
                 A list of features, where each feature can be the value or
                 another list of features.
         """
-        if self.leaf_feature:
-            self._data = data
-        else:
-            self._sub_features = []
-            for sub_data in data:
-                sub_metadata = deepcopy(self._meta_data)
-                sub_metadata["dim"] = sub_metadata["dim"] - 1
-                self._sub_features.append(
-                    Feature(
-                        data=sub_data, metadata=sub_metadata, vocab=self._vocab
-                    )
-                )
-
-        self._mask = [1] * len(data)
+        pass
 
     @property
     def leaf_feature(self) -> bool:
@@ -133,7 +103,7 @@ class Feature:
         Returns:
             True if current feature is leaf feature. Otherwise, False.
         """
-        return self._leaf_feature
+        pass
 
     @property
     def dtype(self):
@@ -141,7 +111,7 @@ class Feature:
         Returns:
             The data type of this feature.
         """
-        return self._dtype
+        pass
 
     @property
     def sub_features(self) -> List["Feature"]:
@@ -150,14 +120,7 @@ class Feature:
             A list of sub features. Raise exception if current feature is the
             leaf feature.
         """
-        if self._leaf_feature:
-            raise ValidationError("Leaf feature does not have sub features")
-        if self._dim <= 1:
-            raise ValidationError(
-                "Non-leaf feature should have as least 2 dimension"
-            )
-
-        return self._sub_features
+        pass
 
     @property
     def meta_data(self) -> Dict:
@@ -165,7 +128,7 @@ class Feature:
         Returns:
             A `Dict` of meta data describing this feature.
         """
-        return self._meta_data
+        pass
 
     @property
     def vocab(self) -> Optional[Vocabulary]:
@@ -174,7 +137,7 @@ class Feature:
             The :class:`~forte.data.vocabulary.Vocabulary` used to build this
             feature.
         """
-        return self._vocab
+        pass
 
     @property
     def dim(self) -> int:
@@ -190,11 +153,7 @@ class Feature:
         Returns:
             Whether the Feature need to be padded.
         """
-        return (
-            self._meta_data["need_pad"]
-            if "need_pad" in self._meta_data
-            else True
-        )
+        pass
 
     def __len__(self):
         if self.leaf_feature:

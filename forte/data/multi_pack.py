@@ -124,7 +124,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         Returns:
             None
         """
-        self._packs.extend(packs)
+        pass
 
     def __getstate__(self):
         r"""
@@ -145,10 +145,10 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         yield from self.generics
 
     def _init_meta(self, pack_name: Optional[str] = None) -> MultiPackMeta:
-        return MultiPackMeta(pack_name)
+        pass
 
     def _validate(self, entry: EntryType) -> bool:
-        return isinstance(entry, MultiPackEntries)
+        pass
 
     def get_subentry(self, pack_idx: int, entry_id: int):
         r"""
@@ -230,20 +230,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
                 associated with it.
 
         """
-        pack = self.get_pack_at(index_of_pack)
-
-        if pack is None or (not isinstance(pack, DataPack)):
-            type_name = "None"
-            if pack is not None:
-                type_name = type(pack)
-            raise ValueError(
-                f"Object for the index should be pack, but got "
-                f"type: {type_name}"
-            )
-
-        return self._remove_pack(
-            pack, index_of_pack, clean_invalid_entries, purge_lists
-        )
+        pass
 
     def _remove_pack(
         self,
@@ -287,64 +274,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
                 DataPack to be removed have entries (in links, groups)
                 associated with it.
         """
-
-        # check if the pack to be removed has any cross pack links/groups
-        links_with_pack_for_removal = []
-        link: MultiPackLink
-        for link in self.get(MultiPackLink):
-            parent_entry_pid = link.get_parent().pack_id
-            child_entry_pid = link.get_child().pack_id
-            if pack.pack_id in (parent_entry_pid, child_entry_pid):
-                links_with_pack_for_removal.append(link)
-
-        groups_with_pack_for_removal = []
-        g: MultiPackGroup
-        for g in self.get(MultiPackGroup):
-            # e: Annotation
-            for e in g.get_members():
-                if e.pack_id == pack.pack_id:
-                    groups_with_pack_for_removal.append(g)
-
-        if (
-            len(links_with_pack_for_removal) > 0
-            or len(groups_with_pack_for_removal) > 0
-        ):
-            if clean_invalid_entries:
-                # clean links and groups
-                for link in links_with_pack_for_removal:
-                    # delete_entry will take care of related indexes
-                    self.delete_entry(link)
-                for g in groups_with_pack_for_removal:
-                    # delete_entry will take care of related indexes
-                    self.delete_entry(g)
-            else:  # raise exception according to requirement
-                raise ValueError(
-                    "The pack to be removed has cross-pack references."
-                    " Please set clean_invalid_entries to be True to "
-                    " auto-remove all references to this pack"
-                )
-
-        # To keep the remaining element 's index unchanged, set to None in
-        # place instead of direct removal
-
-        self._pack_ref[index_of_pack] = None  # type: ignore
-
-        # Remove the reverse mapping from pack id to the pack index.
-        self._inverse_pack_ref.pop(pack.pack_id)
-
-        # Remove the reverse mapping from name to the pack index.
-        self._name_index.pop(self.pack_names[index_of_pack])
-
-        # Remove the pack names. To keep the remaining element's index
-        # unchanged, set to empty instead of direct removal
-        self._pack_names[index_of_pack] = ""
-        # Remove Reference to the data pack.
-        self._packs[index_of_pack] = None  # type: ignore
-
-        if purge_lists:
-            self.purge_deleted_packs()  # keep the behavior consistent
-
-        return True
+        pass
 
     def purge_deleted_packs(self) -> bool:
         """
@@ -357,25 +287,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         Returns:
             True if successful.
         """
-
-        # Remove those None in place and shrink the _pack_ref list.
-        # Caution: item index will change
-        for index in range(len(self._pack_ref) - 1, 0, -1):
-            if self._pack_ref[index] is None:
-                del self._pack_ref[index]
-
-        # Remove those None in place and shrink the _pack_names list.
-        # Caution: item index will change
-        for index in range(len(self._pack_names) - 1, 0, -1):
-            if not self._pack_names[index]:
-                del self._pack_names[index]
-
-        # Remove those None in place and shrink the _packs list. Caution: item index will change
-        for index in range(len(self._packs) - 1, 0, -1):
-            if self._packs[index] is None:
-                del self._packs[index]
-
-        return True
+        pass
 
     def add_pack(
         self, ref_name: Optional[str] = None, pack_name: Optional[str] = None
@@ -490,14 +402,14 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         Returns:
             The pack that has that name.
         """
-        return self._packs[self._name_index[name]]
+        pass
 
     def pack_ids(self) -> List[int]:
         return self._pack_ref
 
     @property
     def num_pack(self) -> int:
-        return len(self._packs)
+        pass
 
     @property
     def packs(self) -> List[DataPack]:
@@ -509,19 +421,17 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         Returns:
             List of data packs contained in this multi-pack.
         """
-        return self._packs
+        pass
 
     @property
     def pack_names(self) -> List[str]:
-        return self._pack_names
+        pass
 
     def update_pack(self, named_packs: Dict[str, DataPack]):
-        for pack_name, pack in named_packs.items():
-            self.add_pack_(pack, pack_name)
+        pass
 
     def iter_packs(self) -> Iterator[Tuple[str, DataPack]]:
-        for pack_name, pack in zip(self._pack_names, self.packs):
-            yield pack_name, pack
+        pass
 
     def rename_pack(self, old_name: str, new_name: str):
         r"""Rename the pack to a new name. If the new_name is already taken, a
@@ -535,11 +445,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         Returns:
             None
         """
-        if new_name in self._name_index:
-            raise ValueError("The new name is already taken.")
-        pack_index = self._name_index[old_name]
-        self._name_index[new_name] = pack_index
-        self._pack_names[pack_index] = new_name
+        pass
 
     @property
     def all_links(self) -> Iterator[MultiPackLink]:
@@ -551,10 +457,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
             :class:`~forte.data.ontology.top.MultiPackLink`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.MultiPackLink"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_links(self) -> int:
@@ -565,9 +468,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
             Number of links.
 
         """
-        return self._data_store.num_entries(
-            "forte.data.ontology.top.MultiPackLink"
-        )
+        pass
 
     @property
     def all_groups(self) -> Iterator[MultiPackGroup]:
@@ -579,10 +480,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
             :class:`~forte.data.ontology.top.MultiPackGroup`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.MultiPackGroup"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def num_groups(self) -> int:
@@ -593,9 +491,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
             Number of groups.
 
         """
-        return self._data_store.num_entries(
-            "forte.data.ontology.top.MultiPackGroup"
-        )
+        pass
 
     @property
     def generic_entries(self) -> Iterator[MultiPackGeneric]:
@@ -607,10 +503,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
             :class:`~forte.data.ontology.top.MultiPackGeneric`.
 
         """
-        for entry in self._data_store.all_entries(
-            "forte.data.ontology.top.MultiPackGeneric"
-        ):
-            yield self.get_entry(tid=entry[TID_INDEX])  # type: ignore
+        pass
 
     @property
     def links(self):
@@ -621,7 +514,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         type :class:`~forte.data.ontology.top.MultiPackLink`.
 
         """
-        return SortedList(self.all_links)
+        pass
 
     @property
     def groups(self):
@@ -642,7 +535,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
         Returns: SortedList of generics
 
         """
-        return SortedList(self.generic_entries)
+        pass
 
     def add_all_remaining_entries(self, component: Optional[str] = None):
         """
@@ -704,10 +597,7 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
             A data generator, which generates one piece of data (a dict
             containing the required annotations and context).
         """
-
-        yield from self.get_pack_at(pack_index).get_data(
-            context_type, request, skip_k
-        )
+        pass
 
     def get_cross_pack_data(
         self,
@@ -950,18 +840,18 @@ class MultiPack(BasePack[Entry, MultiPackLink, MultiPackGroup]):
 
     @classmethod
     def validate_link(cls, entry: EntryType) -> bool:
-        return isinstance(entry, MultiPackLink)
+        pass
 
     @classmethod
     def validate_group(cls, entry: EntryType) -> bool:
-        return isinstance(entry, MultiPackGroup)
+        pass
 
     def view(self):
         return copy.deepcopy(self)
 
     def _save_entry_to_data_store(self, entry: Entry):
         r"""Save an existing entry object into DataStore"""
-        self._entry_converter.save_entry_object(entry=entry, pack=self)
+        pass
 
     def _get_entry_from_data_store(self, tid: int) -> Entry[Any]:
         r"""Generate a class object from entry data in DataStore"""

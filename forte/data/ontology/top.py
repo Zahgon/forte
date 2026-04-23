@@ -110,9 +110,7 @@ class Annotation(Entry):
     @property
     def span(self) -> Span:
         # Delay span creation at usage.
-        if self._span is None:
-            self._span = Span(self.begin, self.end)
-        return self._span
+        pass
 
     def __eq__(self, other):
         r"""The eq function of :class:`Annotation`.
@@ -150,16 +148,11 @@ class Annotation(Entry):
 
     @property
     def text(self):
-        if self.pack is None:
-            raise ValueError(
-                "Cannot get text because annotation is not "
-                "attached to any data pack."
-            )
-        return self.pack.get_span_text(self.begin, self.end)
+        pass
 
     @property
     def index_key(self) -> int:
-        return self.tid
+        pass
 
     def get(
         self,
@@ -395,7 +388,7 @@ class MultiPackLink(MultiEntry, BaseLink):
         Returns:
             The ``tid`` of the parent entry.
         """
-        return self.parent[1]
+        pass
 
     def child_id(self) -> int:
         """
@@ -404,7 +397,7 @@ class MultiPackLink(MultiEntry, BaseLink):
         Returns:
             The ``tid`` of the child entry.
         """
-        return self.child[1]
+        pass
 
     def parent_pack_id(self) -> int:
         """
@@ -413,9 +406,7 @@ class MultiPackLink(MultiEntry, BaseLink):
         Returns:
             The `pack_id` of the parent pack..
         """
-        if self.parent[0] is None:
-            raise ValueError("Parent is not set for this link.")
-        return self.pack.packs[self.parent[0]].pack_id
+        pass
 
     def child_pack_id(self) -> int:
         """
@@ -424,9 +415,7 @@ class MultiPackLink(MultiEntry, BaseLink):
         Returns:
             The `pack_id` of the child pack.
         """
-        if self.child[0] is None:
-            raise ValueError("Child is not set for this link.")
-        return self.pack.packs[self.child[0]].pack_id
+        pass
 
     def set_parent(self, parent: Entry):
         r"""This will set the `parent` of the current instance with given Entry.
@@ -556,7 +545,7 @@ class Query(Generics):
         Returns:
             None
         """
-        self.results[pid] = score
+        pass
 
     def update_results(self, pid_to_score: Dict[str, float]):
         r"""Updates the results for this query.
@@ -564,7 +553,7 @@ class Query(Generics):
         Args:
              pid_to_score: A dict containing pack id -> score mapping
         """
-        self.results.update(pid_to_score)
+        pass
 
 
 @dataclass
@@ -594,19 +583,12 @@ class AudioAnnotation(Entry):
 
     @property
     def audio(self):
-        if self.pack is None:
-            raise ValueError(
-                "Cannot get audio because annotation is not "
-                "attached to any data pack."
-            )
-        return self.pack.get_span_audio(self.begin, self.end)
+        pass
 
     @property
     def span(self) -> Span:
         # Delay span creation at usage.
-        if self._span is None:
-            self._span = Span(self.begin, self.end)
-        return self._span
+        pass
 
     def __eq__(self, other):
         r"""The eq function of :class:`AudioAnnotation`.
@@ -644,7 +626,7 @@ class AudioAnnotation(Entry):
 
     @property
     def index_key(self) -> int:
-        return self.tid
+        pass
 
     def get(
         self,
@@ -694,26 +676,19 @@ class ImageAnnotation(Entry):
 
     @property
     def image_payload_idx(self) -> int:
-        return self._image_payload_idx
+        pass
 
     @property
     def image(self):
-        if self.pack is None:
-            raise ValueError(
-                "Cannot get image because image annotation is not "
-                "attached to any data pack."
-            )
-        return self.pack.get_payload_data_at(
-            Modality.Image, self._image_payload_idx
-        )
+        pass
 
     @property
     def max_x(self):
-        return self.image_shape[1] - 1
+        pass
 
     @property
     def max_y(self):
-        return self.image_shape[0] - 1
+        pass
 
     @property
     def image_shape(self):
@@ -729,21 +704,7 @@ class ImageAnnotation(Entry):
         Returns:
             The shape of the image.
         """
-        if self.pack is None:
-            raise ValueError(
-                "Cannot get image because image annotation is not "
-                "attached to any data pack."
-            )
-        image_shape = self.pack.get_payload_at(
-            Modality.Image, self._image_payload_idx
-        ).cache_shape
-        if not 2 <= len(image_shape) <= 3:
-            raise ValueError(
-                "Image shape is not valid."
-                "It should be 2D ([height, width])"
-                " or 3D ([height, width, channel])."
-            )
-        return image_shape
+        pass
 
     def __eq__(self, other):
         if other is None:
@@ -771,9 +732,7 @@ class Region(ImageAnnotation):
             self._image_payload_idx = image_payload_idx
 
     def compute_iou(self, other) -> float:
-        intersection = np.sum(np.logical_and(self.image, other.image))
-        union = np.sum(np.logical_or(self.image, other.image))
-        return intersection / union
+        pass
 
 
 class Box(Region):
@@ -860,13 +819,7 @@ class Box(Region):
         Returns:
             A ``Box`` instance.
         """
-        # center location
-        return cls(
-            pack,
-            [cy - round(height / 2), cx - round(width / 2)],
-            [cy - round(height / 2) + height, cx - round(width / 2) + width],
-            image_payload_idx,
-        )
+        pass
 
     def compute_iou(self, other) -> float:
         """
@@ -881,62 +834,38 @@ class Box(Region):
             A float value which is (intersection area/ union area) between two
             boxes.
         """
-        if not isinstance(other, Box):
-            raise ValueError(
-                "The other object to compute iou with is"
-                " not a Box object."
-                "You need to check the type of the other object."
-            )
-
-        if not self.is_overlapped(other):
-            return 0
-        box_x_diff = min(
-            abs(other.box_max_x - self.box_min_x),
-            abs(other.box_min_x - self.box_max_x),
-        )
-        box_y_diff = min(
-            abs(other.box_max_y - self.box_min_y),
-            abs(other.box_min_y - self.box_max_y),
-        )
-        intersection = box_x_diff * box_y_diff
-        union = self.area + other.area - intersection
-        return intersection / union
+        pass
 
     @property
     def center(self):
-        return (self._cy, self._cx)
+        pass
 
     @property
     def corners(self):
         """
         Get corners of box.
         """
-        return [
-            (self._y0, self._x0),
-            (self._y0, self._x1),
-            (self._y1, self._x0),
-            (self._y1, self._x1),
-        ]
+        pass
 
     @property
     def box_min_x(self):
-        return self._x0
+        pass
 
     @property
     def box_max_x(self):
-        return min(self._x1, self.max_x)
+        pass
 
     @property
     def box_min_y(self):
-        return self._y0
+        pass
 
     @property
     def box_max_y(self):
-        return min(self._y1, self.max_y)
+        pass
 
     @property
     def area(self):
-        return self._height * self._width
+        pass
 
     def is_overlapped(self, other):
         """
@@ -953,14 +882,7 @@ class Box(Region):
         Returns:
             A boolean value indicating whether there is overlapped.
         """
-        # If one box is on left side of other
-        if self.box_min_x > other.box_max_x or other.box_min_x > self.box_max_x:
-            return False
-
-        # If one box is above other
-        if self.box_min_y > other.box_max_y or other.box_min_y > self.box_max_y:
-            return False
-        return True
+        pass
 
 
 @dataclass
@@ -1015,7 +937,7 @@ class Payload(Entry):
         Returns:
             the type of the payload class.
         """
-        return type(self)
+        pass
 
     def load(self):
         """
@@ -1032,25 +954,11 @@ class Payload(Entry):
 
     @property
     def cache(self) -> Union[str, np.ndarray]:
-        if self._cache is None:
-            self.load()
-        return self._cache
+        pass
 
     @cache.setter
     def cache(self, data: Union[str, np.ndarray]):
-        self._cache = data
-        if isinstance(data, np.ndarray):
-            # if it's a numpy array, we need to set the shape
-            # even if user input a shape, it will be overwritten
-            cache_shape = data.shape
-        elif isinstance(data, str):
-            cache_shape = (len(data),)
-        else:
-            raise ValueError(
-                f"Unsupported data type {type(data)} for cache. "
-                f"Currently we only support str and numpy.ndarray."
-            )
-        self._cache_shape = cache_shape
+        pass
 
     @property
     def uri(self) -> Optional[Union[str, Path, URL]]:
@@ -1060,17 +968,17 @@ class Payload(Entry):
         Returns:
             Universal resource identifier of the data source.
         """
-        return self._uri
+        pass
 
     @uri.setter
     def uri(self, url: Optional[Union[str, Path, URL]]):
-        self._uri = url
+        pass
 
     def cache_shape(self) -> Optional[Sequence[int]]:
-        return self._cache_shape
+        pass
 
     def clear_cache(self):
-        self._cache = None
+        pass
 
     def __getstate__(self):
         r"""
@@ -1142,7 +1050,7 @@ class TextPayload(Payload):
         self._cache = ""
 
     def clear_cache(self):
-        self._cache = ""
+        pass
 
 
 @dataclass
@@ -1174,10 +1082,7 @@ def load_func(payload_cls: Type["Payload"]):
 
     def decorator_load_func(func: Callable):
         @functools.wraps(func)
-        def assign_func():
-            payload_cls._load = func  # type: ignore # pylint: disable=protected-access
-
-        assign_func()
+        pass
 
     return decorator_load_func
 

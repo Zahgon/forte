@@ -60,7 +60,4 @@ class AttributeMasker(PackProcessor):
         return {"requests": {}, "@no_typecheck": {"requests"}}
 
     def _process(self, input_pack: DataPack):
-        for entry_type, attributes in self.fields.items():
-            for entry in input_pack.get_entries_of(entry_type):
-                for attribute in attributes:
-                    setattr(entry, attribute, None)
+        pass

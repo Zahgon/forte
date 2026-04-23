@@ -213,17 +213,7 @@ class DataPackDataset(DatasetBase):
                 :meth:`~forte.train_preprocessor.TrainPreprocessor.request` for
                 details about user-specified tags.
         """
-        tid: int = raw_example[0]
-        data_pack: DataPack = raw_example[1]
-        instance_entry: EntryType = data_pack.get_entry(tid)  # type:ignore
-        feature_collection: FeatureCollection = {}
-
-        for tag, scheme in self._feature_scheme.items():
-            extractor: BaseExtractor = scheme["extractor"]
-            feature: Feature = extractor.extract(data_pack, instance_entry)
-            feature_collection[tag] = feature
-
-        return feature_collection
+        pass
 
     def collate(self, examples: List[FeatureCollection]) -> Batch:
         """

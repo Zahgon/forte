@@ -188,9 +188,7 @@ def maybe_download(
 
 def _download(url: str, filename: str, path: Union[PathLike, str]) -> str:
     def _progress_hook(count, block_size, total_size):
-        percent = float(count * block_size) / float(total_size) * 100.0
-        sys.stdout.write(f"\r>> Downloading {filename} {percent:.1f}%")
-        sys.stdout.flush()
+        pass
 
     filepath = os.path.join(path, filename)
     filepath, _ = urllib.request.urlretrieve(url, filepath, _progress_hook)

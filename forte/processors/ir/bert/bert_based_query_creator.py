@@ -97,49 +97,12 @@ class BertBasedQueryCreator(QueryProcessor):
 
     @torch.no_grad()
     def get_embeddings(self, inputs, sequence_length, segment_ids):
-        output, _ = self.encoder(
-            inputs=inputs,
-            sequence_length=sequence_length,
-            segment_ids=segment_ids,
-        )
-        cls_token = output[:, 0, :]
-
-        return cls_token
+        pass
 
     def _build_query(self, text: str) -> np.ndarray:
-        (input_ids, segment_ids, input_mask,) = self.tokenizer.encode_text(
-            text_a=text, max_seq_length=self.config.max_seq_length
-        )
-        input_ids = torch.LongTensor(input_ids).unsqueeze(0).to(self.device)
-        segment_ids = torch.LongTensor(segment_ids).unsqueeze(0).to(self.device)
-        input_mask = torch.LongTensor(input_mask).unsqueeze(0).to(self.device)
-        sequence_length = (~(input_mask == 0)).sum(dim=1)
-        query_vector = self.get_embeddings(
-            inputs=input_ids,
-            sequence_length=sequence_length,
-            segment_ids=segment_ids,
-        )
-        query_vector = torch.mean(query_vector, dim=0, keepdim=True)
-        query_vector = query_vector.cpu().numpy()
-        return query_vector
+        pass
 
     def _process_query(
         self, input_pack: MultiPack
     ) -> Tuple[DataPack, np.ndarray]:
-        query_pack: DataPack = input_pack.get_pack(self.config.query_pack_name)
-        context = [query_pack.text]
-
-        # use context to build the query
-        if "user_utterance" in input_pack.pack_names:
-            user_pack = input_pack.get_pack("user_utterance")
-            context.append(user_pack.text)
-
-        if "bot_utterance" in input_pack.pack_names:
-            bot_pack = input_pack.get_pack("bot_utterance")
-            context.append(bot_pack.text)
-
-        text = " ".join(context)
-
-        query_vector = self._build_query(text=text)
-
-        return query_pack, query_vector
+        pass

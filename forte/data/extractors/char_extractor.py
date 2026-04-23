@@ -92,38 +92,4 @@ class CharExtractor(BaseExtractor):
             a iterator of feature that contains the characters of each
             specified annotation.
         """
-        data = []
-
-        if self.config is None:
-            raise ProcessorConfigError(
-                "Configuration for the extractor not found."
-            )
-
-        entry: Annotation
-        for entry in pack.get(self.config.entry_type, context):
-            if self.config.max_char_length is not None:
-                max_char_length = min(
-                    self.config.max_char_length, len(entry.text)  # type: ignore
-                )
-            else:
-                max_char_length = len(entry.text)  # type: ignore
-
-            characters = entry.text[:max_char_length]  # type: ignore
-
-            if self.vocab:
-                data.append([self.element2repr(char) for char in characters])
-            else:
-                data.append(list(characters))
-
-        if self.config is None:
-            raise ProcessorConfigError(
-                "Configuration for the extractor not found."
-            )
-
-        meta_data = {
-            "need_pad": self.config.need_pad,
-            "pad_value": self.get_pad_value(),
-            "dim": 2,
-            "dtype": int if self.vocab else str,
-        }
-        return Feature(data=data, metadata=meta_data, vocab=self.vocab)
+        pass

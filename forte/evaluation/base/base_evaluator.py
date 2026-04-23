@@ -113,19 +113,7 @@ class Evaluator(PipelineComponent[PackType]):
             ref_pack: The reference pack, which should contain the reference
                 to score on.
         """
-        if self._check_type_consistency:
-            pred_pack_record = collect_input_pack_record(
-                self.resources, pred_pack
-            )
-            ref_pack_record = collect_input_pack_record(
-                self.resources, ref_pack
-            )
-            record_types_and_attributes_check(
-                self._pred_pack_expectation, pred_pack_record
-            )
-            record_types_and_attributes_check(
-                self._ref_pack_expectation, ref_pack_record
-            )
+        pass
 
     def writes_record(self, pred_pack: PackType, ref_pack: PackType):
         r"""Method to write records of the output type of the current
@@ -142,20 +130,4 @@ class Evaluator(PipelineComponent[PackType]):
                 to score on.
 
         """
-        # pylint: disable=protected-access
-        if self._check_type_consistency:
-            try:
-                self.pred_pack_record(pred_pack._meta.record)
-            except AttributeError:
-                # For backward compatibility, no record to write.
-                logging.info(
-                    "Packs of the old format do not have the record field."
-                )
-
-            try:
-                self.ref_pack_record(ref_pack._meta.record)
-            except AttributeError:
-                # For backward compatibility, no record to write.
-                logging.info(
-                    "Packs of the old format do not have the record field."
-                )
+        pass

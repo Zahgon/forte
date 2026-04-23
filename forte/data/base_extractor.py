@@ -157,11 +157,7 @@ class BaseExtractor(ABC):
 
     @property
     def vocab_method(self) -> str:
-        if self._vocab_method is None:
-            raise InvalidForteStateException(
-                "The vocab_method for the extractor is not set."
-            )
-        return self._vocab_method
+        pass
 
     @property
     def vocab(self) -> Optional[Vocabulary]:
@@ -171,7 +167,7 @@ class BaseExtractor(ABC):
         Returns: The vocabulary. None if the vocabulary is not set.
 
         """
-        return self._vocab
+        pass
 
     @vocab.setter
     def vocab(self, vocab: Vocabulary):
@@ -185,18 +181,13 @@ class BaseExtractor(ABC):
         Returns:
 
         """
-        self._vocab = vocab
+        pass
 
     def get_pad_value(self) -> Union[None, int, List[int]]:
-        if self.vocab is not None:
-            return self.vocab.get_pad_value()
-        else:
-            return None
+        pass
 
     def vocab_items(self) -> Iterable[Tuple[Hashable, int]]:
-        if self.vocab is None:
-            raise AttributeError(self._VOCAB_ERROR_MSG)
-        return self.vocab.vocab_items()
+        pass
 
     def add(self, element: Hashable):
         if self.vocab is None:
@@ -204,14 +195,10 @@ class BaseExtractor(ABC):
         return self.vocab.add_element(element)
 
     def has_element(self, element: Hashable) -> bool:
-        if self.vocab is None:
-            raise AttributeError(self._VOCAB_ERROR_MSG)
-        return self.vocab.has_element(element)
+        pass
 
     def element2repr(self, element: Hashable) -> Union[int, List[int]]:
-        if self.vocab is None:
-            raise AttributeError(self._VOCAB_ERROR_MSG)
-        return self.vocab.element2repr(element)
+        pass
 
     def id2element(self, idx: int) -> Any:
         if self.vocab is None:

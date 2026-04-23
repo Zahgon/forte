@@ -26,18 +26,7 @@ class PeriodSentenceSplitter(PackProcessor):
     """
 
     def _process(self, input_pack: DataPack):
-        pattern = "\\.\\s*"
-        start = 0
-
-        for m in re.finditer(pattern, input_pack.text):
-            end = m.end()
-            Sentence(input_pack, start, end)
-            start = end
-
-        if start < len(input_pack.text):
-            input_pack.add_entry(
-                Sentence(input_pack, start, len(input_pack.text))
-            )
+        pass
 
 
 class WhiteSpaceTokenizer(PackProcessor):
@@ -46,12 +35,4 @@ class WhiteSpaceTokenizer(PackProcessor):
     """
 
     def _process(self, input_pack: DataPack):
-        pattern = r"\s+"
-        start = 0
-
-        for m in re.finditer(pattern, input_pack.text):
-            input_pack.add_entry(Token(input_pack, start, m.start()))
-            start = m.end()
-
-        if start < len(input_pack.text):
-            input_pack.add_entry(Token(input_pack, start, len(input_pack.text)))
+        pass

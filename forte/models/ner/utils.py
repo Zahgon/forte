@@ -33,7 +33,7 @@ DIGIT_RE = re.compile(r"\d")
 
 
 def normalize_digit_word(word):
-    return DIGIT_RE.sub("0", word)
+    pass
 
 
 def load_glove_embedding(embedding_path, normalize_digits=True):
@@ -47,30 +47,7 @@ def load_glove_embedding(embedding_path, normalize_digits=True):
     Returns: embedding dict, embedding dimension, caseless
 
     """
-
-    embed_dim = -1
-    embedd_dict = {}
-    with open(embedding_path, "r", encoding="utf-8") as file:
-        for line in file:
-            line = line.strip()
-            if len(line) == 0:
-                continue
-
-            tokens = line.split()
-            if embed_dim < 0:
-                embed_dim = len(tokens) - 1
-            else:
-                assert embed_dim + 1 == len(
-                    tokens
-                ), f"glove_dim{embed_dim} cur_dim{len(tokens)}"
-            embedd = np.empty(embed_dim, dtype=np.float32)
-            embedd[:] = tokens[1:]
-            word = (
-                DIGIT_RE.sub("0", tokens[0]) if normalize_digits else tokens[0]
-            )
-            embedd_dict[word] = embedd
-
-    return embedd_dict
+    pass
 
 
 def set_random_seed(seed):

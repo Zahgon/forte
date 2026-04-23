@@ -60,37 +60,22 @@ class CustomLSTMCell(tx.core.RNNCellBase[LSTMState]):
 
     @property
     def input_size(self) -> int:
-        return self._input_size
+        pass
 
     @property
     def hidden_size(self) -> int:
-        return self._hidden_size
+        pass
 
     @staticmethod
     @torch.no_grad()
     def orthonormal_init(param: nn.Parameter, n_blocks: int):
-        size0, size1 = param.size()
-        size0 //= n_blocks
-        size_min = min(size0, size1)
-        init_values = []
-        for _ in range(n_blocks):
-            m1 = torch.randn(size0, size0, dtype=param.dtype)
-            m2 = torch.randn(size1, size1, dtype=param.dtype)
-            q1, r1 = torch.qr(m1)
-            q2, r2 = torch.qr(m2)
-            q1 *= torch.sign(torch.diag(r1))
-            q2 *= torch.sign(torch.diag(r2))
-            value = torch.mm(q1[:, :size_min], q2[:size_min, :])
-            init_values.append(value)
-        param.data = torch.cat(init_values, dim=0)
+        pass
 
     def reset_parameters(self):
-        self.orthonormal_init(self._projection.weight, 3)
-        nn.init.xavier_normal_(self._initial_cell)
-        nn.init.xavier_normal_(self._initial_hidden)
+        pass
 
     def init_batch(self):
-        self._dropout_mask = None
+        pass
 
     def zero_state(self, batch_size: int) -> LSTMState:
         return (
@@ -209,13 +194,11 @@ class CharCNN(tx.ModuleBase):
 
     @property
     def output_size(self):
-        return len(self._hparams.filter_widths) * self._hparams.filter_size
+        pass
 
     @property
     def _device(self) -> torch.device:
-        if not hasattr(self, "__torch_device__"):
-            self.__torch_device__ = next(self.parameters()).device
-        return self.__torch_device__
+        pass
 
     def forward(self, words: List[List[str]]) -> torch.Tensor:
         r"""Construct character-level representations of the words.
@@ -267,10 +250,7 @@ class CharCNN(tx.ModuleBase):
 
 
 def sum_list(xs: List[torch.Tensor]) -> torch.Tensor:
-    if len(xs) == 1:
-        return xs[0]
-    mid = len(xs) // 2
-    return sum_list(xs[:mid]) + sum_list(xs[mid:])
+    pass
 
 
 # pylint: disable=unused-argument,function-redefined
@@ -293,10 +273,7 @@ def batch_gather(tensors, index):
     value_size = None
 
     def _get_value_size_fn(tensor):
-        nonlocal value_size
-        if value_size is not None or not isinstance(tensor, torch.Tensor):
-            return
-        value_size = tensor.size(1)
+        pass
 
     tx.utils.map_structure(_get_value_size_fn, tensors)
     # assert torch.max(index).item() < value_size
@@ -305,12 +282,7 @@ def batch_gather(tensors, index):
     index = index.contiguous().view(-1) + offsets
 
     def _gather_fn(tensor):
-        if not isinstance(tensor, torch.Tensor):
-            return tensor
-        tensor = tensor.contiguous().view(-1, *tensor.size()[2:])
-        values = torch.index_select(tensor, dim=0, index=index)
-        values = values.view(batch_size, -1, *values.size()[1:])
-        return values
+        pass
 
     gathered_tensors = tx.utils.map_structure(_gather_fn, tensors)
     return gathered_tensors

@@ -50,9 +50,7 @@ class AtomicCounter:
         self.__lock = threading.Lock()
 
     def increment(self, amount=1) -> int:
-        with self.__lock:
-            self.value += amount
-            return self.value
+        pass
 
 
 if __name__ == "__main__":

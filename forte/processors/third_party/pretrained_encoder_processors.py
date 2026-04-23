@@ -116,7 +116,7 @@ class PretrainedEncoder(PackProcessor):
         }
 
     def available_checkpoints(self):
-        return list(self.name2tokenizer.keys())
+        pass
 
     # pylint: disable=unused-argument
     def initialize(self, resources: Resources, configs: Config):
@@ -137,25 +137,7 @@ class PretrainedEncoder(PackProcessor):
             raise ValueError("entry_type must be annotation type.")
 
     def _process(self, input_pack: DataPack):
-        try:
-            import torch  # pylint: disable=import-outside-toplevel
-        except ImportError as err:
-            raise ImportError(
-                create_import_error_msg("texar-pytorch", "nlp", "NLP support")
-            ) from err
-
-        entry: Annotation
-        for entry in input_pack.get(entry_type=self.entry_type):  # type: ignore
-            input_ids, segment_ids, _ = self.tokenizer.encode_text(
-                text_a=entry.text
-            )
-
-            input_ids = torch.tensor([input_ids])
-            segment_ids = torch.tensor([segment_ids])
-            input_length = (1 - (input_ids == 0).int()).sum(dim=1)
-
-            output, _ = self.encoder(input_ids, input_length, segment_ids)
-            entry.embedding = output.tolist()
+        pass
 
     @classmethod
     def default_configs(cls):

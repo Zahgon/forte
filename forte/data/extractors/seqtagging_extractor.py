@@ -200,42 +200,7 @@ class BioSeqTaggingExtractor(BaseExtractor):
         Returns (Feature): a feature that contains the extracted BIO sequence
             of and other metadata.
         """
-        if self.config is None:
-            raise ProcessorConfigError(
-                "Configuration for the extractor not found."
-            )
-
-        instance_tagged: List[Tuple[Optional[str], str]] = bio_tagging(
-            pack,
-            self.config.tagging_unit,
-            self.config.entry_type,
-            self.config.attribute,
-            context,
-        )
-
-        pad_value = self.get_pad_value()
-        if self.vocab:
-            # Use the vocabulary to map data into representation.
-            vocab_mapped: List[Union[int, List[int]]] = []
-            for pair in instance_tagged:
-                vocab_mapped.append(self.element2repr(pair))
-            raw_data: List = vocab_mapped
-            if self.config.is_bert:
-                raw_data = [pad_value] + raw_data + [pad_value]
-
-            need_pad = self.vocab.use_pad
-        else:
-            # When vocabulary is not available, use the original data.
-            raw_data = instance_tagged
-            need_pad = self.config.need_pad
-
-        meta_data = {
-            "need_pad": need_pad,
-            "pad_value": pad_value,
-            "dim": 1,
-            "dtype": int if self.vocab else tuple,
-        }
-        return Feature(data=raw_data, metadata=meta_data, vocab=self.vocab)
+        pass
 
     def pre_evaluation_action(
         self, pack: DataPack, context: Optional[Annotation] = None

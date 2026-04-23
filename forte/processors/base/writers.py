@@ -71,22 +71,7 @@ def write_pack(
         otherwise, will return None.
 
     """
-    output_path = os.path.join(output_dir, sub_path)
-
-    if overwrite or not os.path.exists(output_path):
-        ensure_dir(output_path)
-        input_pack.serialize(
-            output_path,
-            zip_pack=zip_pack,
-            drop_record=drop_record,
-            serialize_method=serialize_method,
-            indent=indent,
-        )
-    else:
-        logging.info("Will not overwrite existing path %s", output_path)
-
-    logging.info("Writing a pack to %s", output_path)
-    return output_path
+    pass
 
 
 class PackWriter(PackProcessor, ABC):
@@ -158,20 +143,7 @@ class PackWriter(PackProcessor, ABC):
         }
 
     def _process(self, input_pack: DataPack):
-        sub_path = self.sub_output_path(input_pack)
-        if sub_path is not None and not sub_path == "":
-            # Sub path could be empty, which we will skip writing the file.
-            maybe_create_dir(self.configs.output_dir)
-            write_pack(
-                input_pack,
-                self.configs.output_dir,
-                sub_path,
-                self.configs.indent,
-                self.configs.zip_pack,
-                self.configs.overwrite,
-                self.configs.drop_record,
-                self.configs.serialize_method,
-            )
+        pass
 
 
 class MultiPackWriter(MultiPackProcessor):
@@ -210,48 +182,13 @@ class MultiPackWriter(MultiPackProcessor):
         Args:
             pack: The input multi-pack.
         """
-        return f"multi_pack_{pack.pack_id}"
+        pass
 
     def _process(self, input_pack: MultiPack):
-        multi_out_dir = os.path.join(self.configs.output_dir, self.multi_base)
-        pack_out_dir = os.path.join(self.configs.output_dir, self.pack_base_out)
-
-        for pack in input_pack.packs:
-            pack_out = write_pack(
-                pack,
-                pack_out_dir,
-                str(pack.pack_id) + self._suffix,
-                self.configs.indent,
-                self.configs.zip_pack,
-                self.configs.overwrite,
-                self.configs.drop_record,
-                self.configs.serialize_method,
-            )
-
-            self.pack_idx_out.write(
-                f"{pack.pack_id}\t"
-                f"{posixpath.relpath(pack_out, self.configs.output_dir)}\n"
-            )
-
-        multi_out = write_pack(
-            input_pack,
-            multi_out_dir,
-            self.multipack_name(input_pack) + self._suffix,
-            self.configs.indent,
-            self.configs.zip_pack,
-            self.configs.overwrite,
-            self.configs.drop_record,
-            self.configs.serialize_method,
-        )
-
-        self.multi_idx_out.write(
-            f"{input_pack.pack_id}\t"
-            f"{posixpath.relpath(multi_out, self.configs.output_dir)}\n"
-        )
+        pass
 
     def finish(self, _):
-        self.pack_idx_out.close()
-        self.multi_idx_out.close()
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

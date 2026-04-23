@@ -99,7 +99,7 @@ class BaseIndex(Generic[EntryType]):
         return self._entry_index[tid]
 
     def indexed_types(self) -> KeysView[Type]:
-        return self._type_index.keys()
+        pass
 
     def query_by_type(self, t: Type[EntryType]) -> Set[int]:
         return self._type_index[t]
@@ -145,14 +145,14 @@ class BaseIndex(Generic[EntryType]):
 
     @property
     def link_index_on(self):
-        return self._link_index_switch
+        pass
 
     def turn_link_index_switch(self, on: bool):
         self._link_index_switch = on
 
     @property
     def group_index_on(self):
-        return self._group_index_switch
+        pass
 
     def turn_group_index_switch(self, on: bool):
         self._group_index_switch = on
@@ -168,10 +168,7 @@ class BaseIndex(Generic[EntryType]):
         Returns:
 
         """
-        self.turn_link_index_switch(on=True)
-        self._link_index["child_index"] = defaultdict(set)
-        self._link_index["parent_index"] = defaultdict(set)
-        self.update_link_index(links)
+        pass
 
     def build_group_index(self, groups: List[GroupType]):
         r"""Build :attr:`group_index`, the index from group members to groups.
@@ -179,9 +176,7 @@ class BaseIndex(Generic[EntryType]):
         Returns:
             None
         """
-        self.turn_group_index_switch(on=True)
-        self._group_index = defaultdict(set)
-        self.update_group_index(groups)
+        pass
 
     def link_index(self, tid: int, as_parent: bool = True) -> Set[int]:
         r"""Look up the link_index with key ``tid``. If the link index is not
@@ -195,21 +190,13 @@ class BaseIndex(Generic[EntryType]):
                 :attr:`link_index["child_index"] and return the tids of links
                 whose child is ``tid``.
         """
-        if not self._link_index_switch:
-            raise PackIndexError("Link index for pack not build")
-
-        if as_parent:
-            return self._link_index["parent_index"][tid]
-        else:
-            return self._link_index["child_index"][tid]
+        pass
 
     def group_index(self, tid: int) -> Set[int]:
         r"""Look up the group_index with key ``tid``. If the index is not built,
         this will raise a :class:`~forte.common.exception.PackIndexError`.
         """
-        if not self.group_index_on:
-            raise PackIndexError("Group index for pack not build")
-        return self._group_index[tid]
+        pass
 
     def update_link_index(self, links: List[LinkType]):
         r"""Update :attr:`link_index` with the provided links, the index from
@@ -253,10 +240,10 @@ class BaseIndex(Generic[EntryType]):
                 self._group_index[member].add(group.tid)
 
     def add_link_parent(self, parent: EntryType, link: LinkType):
-        self._link_index["parent_index"][parent.index_key].add(link.tid)
+        pass
 
     def add_link_child(self, child: EntryType, link: LinkType):
-        self._link_index["child_index"][child.index_key].add(link.tid)
+        pass
 
     def add_group_member(self, member: EntryType, group: GroupType):
-        self._group_index[member.index_key].add(group.tid)
+        pass

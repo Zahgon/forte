@@ -56,25 +56,7 @@ class Resources:
             output_dir:
                 A directory specifying the location to save the resources.
         """
-
-        # TODO: use a default save directory like default_save_dir() if None
-        if output_dir is None:
-            output_dir = "./"
-
-        if keys is None:
-            keys = list(self._resources.keys())
-
-        # pylint: disable=isinstance-second-argument-not-valid-type
-        # TODO: disable until fix: https://github.com/PyCQA/pylint/issues/3507
-        if isinstance(keys, List):
-            for key in keys:
-                with open(Path(output_dir, f"{key}.pkl"), "wb") as f:
-                    pickle.dump(
-                        self._resources.get(key), f, pickle.HIGHEST_PROTOCOL
-                    )
-        else:
-            for key, serializer in keys.items():
-                serializer(self._resources[key], Path(output_dir, f"{key}.pkl"))
+        pass
 
     def keys(self) -> KeysView:
         r"""Return all keys of the resources."""

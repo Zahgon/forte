@@ -10,14 +10,7 @@ __all__ = ["AnnotationRemover"]
 
 class AnnotationRemover(PackProcessor):
     def _process(self, input_pack: DataPack):
-        for type_name in self.configs.removal_types:
-            type_cls = get_class(type_name)
-
-            # Note: we cannot delete during iteration, which may cause
-            # un-expected behavior in the iterator.
-            t: Entry
-            for t in list(input_pack.get(type_cls)):
-                input_pack.delete_entry(t)
+        pass
 
     @classmethod
     def default_configs(cls) -> Dict[str, Any]:

@@ -25,4 +25,4 @@ Config = HParams
 
 
 def merge_configs(config: Dict, parent_config: Dict) -> Dict:
-    return HParams(config, parent_config, True).todict()
+    pass

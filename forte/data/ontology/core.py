@@ -153,7 +153,7 @@ class Entry(Generic[ContainerType]):
         Returns:
             id of the entry
         """
-        return self._tid
+        pass
 
     @property
     def pack(self) -> ContainerType:
@@ -167,18 +167,14 @@ class Entry(Generic[ContainerType]):
         Returns:
             id of the pack that contains this entry.
         """
-        return self.__pack.pack_id  # type: ignore
+        pass
 
     def set_pack(self, pack: ContainerType):
         self.__pack = pack
 
     def entry_type(self) -> str:
         """Return the full name of this entry type."""
-        module = self.__class__.__module__
-        if module is None or module == str.__class__.__module__:
-            return self.__class__.__name__
-        else:
-            return module + "." + self.__class__.__name__
+        pass
 
     # def _check_attr_type(self, key, value):
     #     """
@@ -267,7 +263,7 @@ class Entry(Generic[ContainerType]):
     @property
     def index_key(self) -> Hashable:
         # Think about how to use the index key carefully.
-        return self._tid
+        pass
 
 
 class MultiEntry(Entry, ABC):
@@ -310,7 +306,7 @@ class FList(Generic[ParentEntryType], MutableSequence):
         return self.__data == other._FList__data
 
     def _set_parent(self, parent_entry: ParentEntryType):
-        self.__parent_entry = parent_entry
+        pass
 
     def insert(self, index: int, entry: EntryType):
         # If the pack id of the entry is not equal to the pack id
@@ -318,10 +314,7 @@ class FList(Generic[ParentEntryType], MutableSequence):
         # are MultiPack entries. Thus, we store the entries as a tuple
         # of the entry's pack id and the entry's tid in contrast to
         # regular entries which are just stored by their tid
-        if entry.pack.pack_id != self.__parent_entry.pack.pack_id:
-            self.__data.insert(index, (entry.pack.pack_id, entry.tid))
-        else:
-            self.__data.insert(index, entry.tid)
+        pass
 
     @overload
     @abstractmethod
@@ -427,7 +420,7 @@ class FDict(Generic[KeyType, ValueType], MutableMapping):
         self.__data: Dict[KeyType, int] = {} if data is None else data
 
     def _set_parent(self, parent_entry: ParentEntryType):
-        self.__parent_entry = parent_entry
+        pass
 
     def __eq__(self, other):
         return self.__data == other._FDict__data
@@ -472,13 +465,11 @@ class FNdArray:
 
     @property
     def dtype(self):
-        dtype = self.__data_ref[0]
-        return np.dtype(dtype) if dtype is not None else dtype
+        pass
 
     @property
     def shape(self):
-        shape = self.__data_ref[1]
-        return tuple(shape) if shape is not None else shape
+        pass
 
     @property
     def data(self):
@@ -528,7 +519,7 @@ class FNdArray:
             data_ref: A reference to a list storing `[dtype, shape, data]`
                 info from `DataStore`.
         """
-        self.__data_ref = data_ref
+        pass
 
 
 class BaseLink(Entry, ABC):
@@ -599,7 +590,7 @@ class BaseLink(Entry, ABC):
 
     @property
     def index_key(self) -> int:
-        return self.tid
+        pass
 
 
 class BaseGroup(Entry, Generic[EntryType]):
@@ -672,7 +663,7 @@ class BaseGroup(Entry, Generic[EntryType]):
 
     @property
     def index_key(self) -> int:
-        return self.tid
+        pass
 
 
 class Grid:
@@ -787,23 +778,7 @@ class Grid:
         Returns:
             numpy array that represents the grid cell.
         """
-        if not 0 <= h_idx < self._height:
-            raise ValueError(
-                f"input parameter h_idx ({h_idx}) is"
-                "out of scope of h_idx range"
-                f" {(0, self._height)}"
-            )
-        if not 0 <= w_idx < self._width:
-            raise ValueError(
-                f"input parameter w_idx ({w_idx}) is"
-                "out of scope of w_idx range"
-                f" {(0, self._width)}"
-            )
-
-        return img_arr[
-            h_idx * self.c_h : min((h_idx + 1) * self.c_h, self._image_height),
-            w_idx * self.c_w : min((w_idx + 1) * self.c_w, self._image_width),
-        ]
+        pass
 
     def get_overlapped_grid_cell_indices(
         self, image_arr: np.ndarray
@@ -818,19 +793,7 @@ class Grid:
         Returns:
             a list of tuples that represents the grid cell indices that image array overlaps with.
         """
-        grid_cell_indices = []
-        for h_idx in range(self._height):
-            for w_idx in range(self._width):
-                if (
-                    np.sum(
-                        self._get_image_within_grid_cell(
-                            image_arr, h_idx, w_idx
-                        )
-                    )
-                    > 0
-                ):
-                    grid_cell_indices.append((h_idx, w_idx))
-        return grid_cell_indices
+        pass
 
     def get_grid_cell_center(self, h_idx: int, w_idx: int) -> Tuple[int, int]:
         """
@@ -856,25 +819,19 @@ class Grid:
         Returns:
             A tuple of (y index, x index)
         """
-
-        return (
-            (h_idx * self.c_h + min((h_idx + 1) * self.c_h, self._image_height))
-            // 2,
-            (w_idx * self.c_w + min((w_idx + 1) * self.c_w, self._image_width))
-            // 2,
-        )
+        pass
 
     @property
     def num_grid_cells(self):
-        return self._height * self._width
+        pass
 
     @property
     def height(self):
-        return self._height
+        pass
 
     @property
     def width(self):
-        return self._width
+        pass
 
     def __repr__(self):
         return str(

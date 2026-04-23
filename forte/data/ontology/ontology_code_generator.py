@@ -256,38 +256,7 @@ def visit_ontology_imports(
 ) -> Optional[Tuple[Path, Dict[str, bool], Dict[str, bool]]]:
     # Initialize the visited dicts when the function is called for the
     # first time.
-    if visited_paths is None:
-        visited_paths = defaultdict(lambda: False)
-
-    if rec_visited_paths is None:
-        rec_visited_paths = defaultdict(lambda: False)
-
-    # Check for import cycles
-    if rec_visited_paths[str(import_path)]:
-        raise OntologyAlreadyGeneratedException(
-            f"Ontology corresponding to {import_path} already "
-            f"generated, cycles not permitted, aborting"
-        )
-
-    # If the ontology is already generated, need not generate it again
-    if visited_paths[str(import_path)]:
-        return None
-
-    # Add the json_file path to the visited dictionaries
-    visited_paths[str(import_path)] = True
-    rec_visited_paths[str(import_path)] = True
-
-    # Validate and load the ontology specification.
-    try:
-        utils.validate_json_schema(str(import_path))
-    except Exception as exception:
-        if type(exception).__name__.split(".", maxsplit=1)[
-            0
-        ] == jsonschema.__name__ and hasattr(exception, "message"):
-            raise OntologySpecValidationError() from exception
-        raise
-
-    return import_path, visited_paths, rec_visited_paths
+    pass
 
 
 class OntologyCodeGenerator:
@@ -453,133 +422,7 @@ class OntologyCodeGenerator:
 
         Returns:
         """
-        with open(
-            base_ontology_module.__file__, "r", encoding="utf-8"
-        ) as base_ontology_file:
-            tree = ast.parse(base_ontology_file.read())
-
-        if tree is None:
-            raise RuntimeError(
-                f"Fail to load AST Tree from {base_ontology_module.__file__}"
-            )
-
-        base_module_name = base_ontology_module.__name__
-
-        # Record a map from the import name to the full name.
-        full_names = {}
-
-        for elem in tree.body:
-            # Adding all the imports.
-            if isinstance(elem, ast.Import):
-                for import_ in elem.names:
-                    as_name = import_.asname
-                    import_name = import_.name if as_name is None else as_name
-                    full_names[import_name] = import_.name
-                    manager.add_object_to_import(import_.name)
-
-            if isinstance(elem, ast.ImportFrom):
-                for import_ in elem.names:
-                    full_names[import_.name] = f"{elem.module}.{import_.name}"
-                    full_name = f"{elem.module}.{import_.name}"
-                    manager.add_object_to_import(full_name)
-
-            # Adding all the module objects defined in `__all__` to imports.
-            if isinstance(elem, ast.Assign) and len(elem.targets) > 0:
-                if elem.targets[0].id == "__all__":
-                    full_names.update(
-                        [
-                            (
-                                name.s,
-                                f"{base_ontology_module.__name__}.{name.s}",
-                            )
-                            for name in elem.value.elts
-                        ]
-                    )
-
-                    for name in elem.value.elts:
-                        full_class_name = f"{base_module_name}.{name.s}"
-                        manager.add_object_to_import(full_class_name)
-
-            # Adding `__init__` arguments for each class
-            if isinstance(elem, ast.ClassDef):
-                # Adding base names for each class
-                elem_base_names = set()
-                if elem.bases is not None and len(elem.bases) > 0:
-                    for elem_base in elem.bases:
-                        while isinstance(elem_base, ast.Subscript):
-                            # TODO: Doesn't handle typed class well.
-                            elem_base_names.add(elem_base.slice.value.id)
-                            elem_base_names.add(elem_base.value.id)
-                            elem_base = elem_base.slice.value
-                        elem_base_names.add(elem_base.id)
-                init_func = None
-
-                for func in elem.body:
-                    if (
-                        isinstance(func, ast.FunctionDef)
-                        and func.name == "__init__"
-                    ):
-                        init_func = func
-                        break
-
-                if init_func is None:
-                    warnings.warn(
-                        f"No `__init__` function found in the class"
-                        f" {elem.name} of the module "
-                        f"{base_ontology_module}."
-                    )
-                else:
-                    full_ele_name = full_names[elem.name]
-
-                    # def _add_module(module_):
-                    #     if module_ is not None and module_ in full_names:
-                    #         arg_ann.id = full_names[module_]
-                    #         manager.add_object_to_import(arg_ann.id)
-                    #
-                    #         # Convert from PackType to more concrete pack
-                    #         # type, such as DataPack or MultiPack.
-                    #         if arg_ann.id == PACK_TYPE_CLASS_NAME:
-                    #             pack_class_ = hardcoded_pack_map(full_ele_name)
-                    #             manager.add_object_to_import(pack_class_)
-                    #             arg_ann.id = pack_class_
-
-                    # Assuming no variable args and keyword only args present in
-                    # the base ontology module
-                    for arg in init_func.args.args:
-                        # Parsing the nested list of arg annotations
-                        if arg.annotation is not None:
-                            arg_ann = arg.annotation
-                            while isinstance(arg_ann, ast.Subscript):
-                                module = arg_ann.value.id
-                                if module is not None and module in full_names:
-                                    arg_ann.value.id = full_names[module]
-                                arg_ann = arg_ann.slice.value
-
-                            if (
-                                arg_ann.id is not None
-                                and arg_ann.id in full_names
-                            ):
-                                arg_ann.id = full_names[arg_ann.id]
-                                manager.add_object_to_import(arg_ann.id)
-
-                                # Convert from PackType to more concrete pack
-                                # type, such as DataPack or MultiPack.
-                                if arg_ann.id == PACK_TYPE_CLASS_NAME:
-                                    pack_class_ = hardcoded_pack_map(
-                                        full_ele_name
-                                    )
-                                    manager.add_object_to_import(pack_class_)
-                                    arg_ann.id = pack_class_
-
-                            # if isinstance(arg_ann, ast.Tuple):
-                            #     for name in arg_ann.elts:
-                            #         _add_module(name.id)
-                            # else:
-                            #     _add_module(arg_ann.id)
-
-                    self.top_to_core_entries[full_ele_name] = elem_base_names
-                    self.base_entry_lookup[full_ele_name] = full_ele_name
-                    self.top_init_args[full_ele_name] = init_func.args
+        pass
 
     def generate(
         self,
@@ -623,77 +466,7 @@ class OntologyCodeGenerator:
             the temporary directory or `destination_dir`.
 
         """
-        # Update the list of directories to be examined for imported configs
-        self.import_dirs.append(
-            Path(os.path.dirname(os.path.realpath(spec_path)))
-        )
-
-        merged_schemas: List[Dict] = []
-        merged_prefixes: List[str] = []
-
-        # Generate ontology classes for the input json config and the configs
-        # it is dependent upon.
-        try:
-            self.parse_ontology_spec(
-                Path(spec_path),
-                merged_schema=merged_schemas,
-                merged_prefixes=merged_prefixes,
-                lenient_prefix=lenient_prefix,
-            )
-        except OntologySpecError:
-            logging.error("Error at parsing [%s]", spec_path)
-            raise
-
-        # Now generate all data.
-
-        # A temporary directory to save the generated file structure until the
-        # generation is completed and verified.
-        tempdir = tempfile.mkdtemp()
-        # Starting from here, we won't add any more modules to import.
-        self.import_managers.fix_all_modules()
-
-        logging.info("Working on %s", spec_path)
-        for writer in self.module_writers.writers():
-            logging.info("Writing module: %s", writer.module_name)
-            writer.write(tempdir, destination_dir, namespace_depth)
-            logging.info("Done writing.")
-
-        if merged_path is not None:
-            logging.info("Writing merged schema at %s", merged_path)
-            merged_config = {
-                "name": "all_ontology",
-                "definitions": merged_schemas,
-                "additional_prefixes": list(set(merged_prefixes)),
-            }
-            with open(merged_path, "w", encoding="utf-8") as out:
-                json.dump(merged_config, out, indent=2)
-            logging.info("Done writing.")
-
-        # When everything is successfully completed, copy the contents of
-        # `self.tempdir` to the provided folder.
-        if not is_dry_run:
-            generated_top_dirs = set(utils.get_top_level_dirs(tempdir))
-            for existing_top_dir in utils.get_top_level_dirs(destination_dir):
-                if existing_top_dir in generated_top_dirs:
-                    logging.warning(
-                        "The directory with the name "
-                        "%s is already present in "
-                        "%s. New files will be merge into the "
-                        "existing directory. Note that in this "
-                        "case, the namespace depth may not take "
-                        "effect.",
-                        existing_top_dir,
-                        destination_dir,
-                    )
-
-            utils.copytree(
-                tempdir,
-                destination_dir,
-                ignore_pattern_if_file_exists="*/__init__.py",
-            )
-            return destination_dir
-
-        return tempdir
+        pass
 
     @contextlib.contextmanager
     def find_import_path(self, rel_import: str):
@@ -709,18 +482,7 @@ class OntologyCodeGenerator:
             the resource to be imported. The context manager provides
             a pathlib.Path object.
         """
-
-        for import_dir in self.import_dirs:
-            # use the contextmanager from importlib.
-            p = import_dir.joinpath(rel_import)
-            if p.is_file():
-                with resources.as_file(p) as o:
-                    yield o
-                return
-
-        raise OntologySourceNotFoundException(
-            f"Cannot find import [{rel_import}]."
-        )
+        pass
 
     def parse_ontology_spec(
         self,
@@ -746,51 +508,7 @@ class OntologyCodeGenerator:
             lenient_prefix: Whether to relax the requirement on the prefix.
         Returns:
         """
-        import_info = visit_ontology_imports(
-            ontology_path, visited_paths, rec_visited_paths
-        )
-
-        if import_info is None:
-            return
-
-        json_file_path: Path
-        visited_paths: Dict[str, bool]
-        rec_visited_paths: Dict[str, bool]
-
-        json_file_path, visited_paths, rec_visited_paths = import_info
-
-        with open(json_file_path, "r", encoding="utf-8") as f:
-            spec_dict = json.load(f)
-
-        # Parse imported ontologies. Users can import them via a path relative
-        # to the PYTHONPATH.
-        relative_imports: Set[str] = set(
-            spec_dict.get(SchemaKeywords.imports, [])
-        )
-
-        for rel_import in relative_imports:
-            with self.find_import_path(rel_import) as full_pkg_path:
-                logging.info("Imported ontology at: %s", full_pkg_path)
-                self.parse_ontology_spec(
-                    full_pkg_path,
-                    merged_schema,
-                    merged_prefixes,
-                    visited_paths=visited_paths,
-                    rec_visited_paths=rec_visited_paths,
-                    lenient_prefix=lenient_prefix,
-                )
-
-        # Once the ontology for all the imported files is generated, generate
-        # ontology of the current file.
-        self.parse_schema(
-            spec_dict,
-            json_file_path.absolute(),
-            merged_schema,
-            merged_prefixes,
-            lenient_prefix,
-        )
-
-        rec_visited_paths[str(json_file_path)] = False
+        pass
 
     def parse_schema_for_no_import_onto_specs_file(
         self,
@@ -970,29 +688,7 @@ class OntologyCodeGenerator:
         completed
             The timestamped `.deleted` directory path
         """
-        path = os.path.abspath(path)
-
-        rel_paths = dir_util.copy_tree(path, "", dry_run=1)
-        rel_paths = [
-            os.path.dirname(file)
-            for file in rel_paths
-            if os.path.basename(file).startswith(AUTO_GEN_FILENAME)
-        ]
-
-        del_dir = None
-        if not is_forced:
-            curr_time_str = datetime.utcnow().strftime("%Y-%m-%d-%H-%M-%S-%f")
-            del_dir = os.path.join(
-                os.path.dirname(path), AUTO_DEL_FILENAME, curr_time_str
-            )
-            for rel_path in rel_paths:
-                joined_path = os.path.join(del_dir, rel_path)
-                Path(joined_path).mkdir(parents=True, exist_ok=True)
-        rel_paths += [""]
-        return (
-            self._cleanup_generated_ontology(path, "", del_dir, rel_paths),
-            del_dir,
-        )
+        pass
 
     def _cleanup_generated_ontology(
         self, outer_path, relative_path, delete_dir, allowed_relative_paths
@@ -1010,47 +706,7 @@ class OntologyCodeGenerator:
         Returns: Whether `path` is empty after the cleanup operation is
         completed.
         """
-        if os.path.dirname(relative_path) not in allowed_relative_paths:
-            return False
-
-        path = os.path.join(outer_path, relative_path)
-        dst_dir = (
-            os.path.join(delete_dir, os.path.dirname(relative_path))
-            if delete_dir is not None
-            else None
-        )
-
-        if os.path.isfile(path):
-            # path is a file type
-            # delete .generated marker files and automatically generated files
-            is_empty = os.path.basename(path).startswith(AUTO_GEN_FILENAME)
-            if not is_empty and os.access(path, os.R_OK):
-                with open(path, "r", encoding="utf-8") as f:
-                    lines = f.readlines()
-                    if len(lines) > 0:
-                        if lines[0].startswith(f"# {AUTO_GEN_SIGNATURE}"):
-                            is_empty = True
-            if is_empty:
-                if delete_dir is not None:
-                    shutil.copy(path, dst_dir)
-                os.unlink(path)
-        else:
-            # path is a directory type
-            is_empty = True
-            for child in os.listdir(path):
-                child_rel_path = os.path.join(relative_path, child)
-                if not self._cleanup_generated_ontology(
-                    outer_path,
-                    child_rel_path,
-                    delete_dir,
-                    allowed_relative_paths,
-                ):
-                    is_empty = False
-            if is_empty:
-                if delete_dir is not None:
-                    dir_util.copy_tree(path, dst_dir)
-                os.rmdir(path)
-        return is_empty
+        pass
 
     def replace_annotation(self, entry_name: EntryName, func_args):
         this_manager = self.import_managers.get(entry_name.module_name)

@@ -50,7 +50,7 @@ class LabeledSpanGraphNetwork(tx.ModuleBase):
         Returns:
 
         """
-        return 0
+        pass
 
     __torch_device__: torch.device
 
@@ -276,9 +276,7 @@ class LabeledSpanGraphNetwork(tx.ModuleBase):
 
     @property
     def _device(self) -> torch.device:
-        if not hasattr(self, "__torch_device__"):
-            self.__torch_device__ = next(self.parameters()).device
-        return self.__torch_device__
+        pass
 
     def _create_span_indices(
         self, batch_size: int, max_len: int, max_span: int
@@ -297,30 +295,13 @@ class LabeledSpanGraphNetwork(tx.ModuleBase):
 
     @staticmethod
     def _set_submatrix(mat: torch.Tensor, x: int, y: int, value: torch.Tensor):
-        mat[x : (x + value.size(0)), y : (y + value.size(1))] = value
+        pass
 
     def _create_softmax_mask(
         self, batch_size: int, max_len: int, max_span: int
     ) -> torch.ByteTensor:
         # 1 + 2 + ... + max_span + max_span + ...  (total max_len terms)
-        total_lines = (1 + min(max_span, max_len)) * min(max_span, max_len) // 2
-        if max_len > max_span:
-            total_lines += (max_len - max_span) * max_span
-
-        lower_tri = torch.tril(
-            torch.ones(max_span, max_span, dtype=torch.uint8)
-        )
-        mask = torch.zeros(total_lines, max_len, dtype=torch.uint8)
-        line_count = 0
-        for idx in range(max_len):
-            if max_len - idx < max_span:
-                cur_mask = lower_tri[: (max_len - idx), : (max_len - idx)]
-            else:
-                cur_mask = lower_tri
-            self._set_submatrix(mask, line_count, idx, cur_mask)
-            line_count += cur_mask.size(0)
-        mask = mask.expand(batch_size, total_lines, max_len)
-        return mask.to(device=self._device)
+        pass
 
     def _filter_labels(
         self,
